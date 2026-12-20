@@ -1475,7 +1475,7 @@
           const r = await fetch("/api/wa-connect", { headers: await authHeader() });
           const d = await r.json();
           const el = document.getElementById("waState");
-          if (r.status === 503) el.textContent = "WhatsApp: non configuré";
+          if (r.status === 503) document.getElementById("waConnectBtn").classList.add("hidden");
           else el.textContent = d.state === "authorized" ? "WhatsApp ✅" : "WhatsApp ⚠️";
         } catch {}
       }
