@@ -51,7 +51,11 @@ let client = null;
 function startClient() {
 client = new Client({
   authStrategy: new LocalAuth(),
-  puppeteer: { headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] },
+  puppeteer: {
+    headless: true,
+    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
+    args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
+  },
 });
 
 client.on("qr", (qr) => {
