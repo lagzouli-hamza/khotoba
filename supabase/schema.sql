@@ -59,3 +59,12 @@ grant execute on function public.get_invitation(uuid) to anon, authenticated;
 grant execute on function public.submit_rsvp(uuid, text) to anon, authenticated;
 
 alter publication supabase_realtime add table public.guests;
+
+-- WhatsApp webhook (Green-API): read receipts + RSVP replies
+alter table public.guests add column if not exists wa_message_id text;
+create index if not exists guests_wa_message_id_idx on public.guests(wa_message_id);
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+create table if not exists private.settings (key text primary key, value text not null);
+-- insert into private.settings(key, value) values ('webhook_secret', '<SECRET>');
+-- public.wa_webhook(p_secret, p_kind, p_message_id, p_phone, p_status, p_text): see migration "whatsapp_webhook" in Supabase.

@@ -29,7 +29,8 @@ function buildText(guest, ev, link) {
     `Salam *${guest.name}*,\n\n` +
     `Vous avez reçu une invitation spéciale de la part de *${ev.brideName || ""} & ${ev.groomName || ""}* 💍\n\n` +
     `👇 *Cliquez sur ce lien pour ouvrir votre invitation, récupérer votre QR Code et confirmer votre présence :*\n` +
-    link
+    link +
+    `\n\n✅ Répondez *1* pour confirmer votre présence, ou *2* si vous ne pouvez pas venir.`
   );
 }
 
@@ -72,7 +73,7 @@ async function sendMeta(phone, guest, ev, link) {
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data?.error?.message || `WhatsApp API ${r.status}`);
-  return data;
+  return data?.messages?.[0]?.id || null;
 }
 
 async function sendGreen(phone, guest, ev, link) {
@@ -85,7 +86,7 @@ async function sendGreen(phone, guest, ev, link) {
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok || data.error) throw new Error(data?.message || data?.error || `Green-API ${r.status}`);
-  return data;
+  return data.idMessage || null;
 }
 
 module.exports = async (req, res) => {
@@ -115,9 +116,10 @@ module.exports = async (req, res) => {
   const origin = req.headers["x-forwarded-host"] ? `https://${req.headers["x-forwarded-host"]}` : "https://khotoba-invite.vercel.app";
   const link = `${origin}/invite.html?id=${guest.id}`;
 
+  let messageId = null;
   try {
-    if (process.env.WHATSAPP_TOKEN && process.env.PHONE_NUMBER_ID) await sendMeta(phone, guest, ev, link);
-    else if (process.env.GREEN_API_ID && process.env.GREEN_API_TOKEN) await sendGreen(phone, guest, ev, link);
+    if (process.env.WHATSAPP_TOKEN && process.env.PHONE_NUMBER_ID) messageId = await sendMeta(phone, guest, ev, link);
+    else if (process.env.GREEN_API_ID && process.env.GREEN_API_TOKEN) messageId = await sendGreen(phone, guest, ev, link);
     else return res.status(503).json({ success: false, error: "WhatsApp API non configurée" });
   } catch (e) {
     return res.status(502).json({ success: false, error: e.message });
@@ -126,7 +128,7 @@ module.exports = async (req, res) => {
   await sb(`/rest/v1/guests?id=eq.${guest.id}`, jwt, {
     method: "PATCH",
     headers: { Prefer: "return=minimal" },
-    body: JSON.stringify({ sent: true, sent_at: new Date().toISOString() }),
+    body: JSON.stringify({ sent: true, sent_at: new Date().toISOString(), wa_message_id: messageId }),
   });
   return res.status(200).json({ success: true });
 };
