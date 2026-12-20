@@ -21,6 +21,8 @@
 
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/config.js"></script>
 
     <script>
       tailwind.config = {
@@ -148,6 +150,23 @@
     </style>
   </head>
   <body class="min-h-screen antialiased">
+    <!-- Auth screen -->
+    <div id="authScreen" class="hidden fixed inset-0 z-[60] bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 flex items-center justify-center p-4">
+      <form id="authForm" class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-7 space-y-4 border border-amber-300/60">
+        <div class="text-center space-y-1">
+          <div class="mx-auto w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-900 to-emerald-700 flex items-center justify-center border border-amber-400/50">
+            <i data-lucide="sparkles" class="w-6 h-6 text-amber-300"></i>
+          </div>
+          <h2 class="font-serif font-bold text-xl text-stone-900">Khotoba Invite Studio</h2>
+          <p id="authTitle" class="text-sm text-stone-500">Connexion</p>
+        </div>
+        <input id="authEmail" type="email" required placeholder="Email" class="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        <input id="authPassword" type="password" required minlength="6" placeholder="Mot de passe" class="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        <button id="authSubmit" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-sm transition">Se connecter</button>
+        <button id="authToggle" type="button" class="w-full text-xs text-emerald-800 hover:underline">Pas de compte ? Créer un compte</button>
+        <p id="authMsg" class="text-xs text-center text-stone-600 min-h-[16px]"></p>
+      </form>
+    </div>
     <!-- Top Navigation Header -->
     <header
       class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-amber-200/60 shadow-sm"
@@ -173,6 +192,13 @@
           </div>
         </div>
 
+        <div class="flex items-center gap-3">
+        <div id="userBox" class="hidden items-center gap-2 text-xs text-stone-500">
+          <span id="userEmail" class="hidden md:inline"></span>
+          <button id="logoutBtn" class="px-2.5 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-100 font-semibold" title="Déconnexion">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
         <!-- Language Toggle for Card -->
         <div
           class="flex items-center gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200"
@@ -195,6 +221,7 @@
           >
             Darija
           </button>
+        </div>
         </div>
       </div>
     </header>
@@ -851,37 +878,22 @@
         customMessage: PRESETS.fr.message,
       };
 
-      const DEFAULT_GUESTS = [
-        {
-          id: "1",
-          name: "Tante Fatima & Famille",
-          phone: "+212661234567",
-          email: "fatima@example.com",
-          status: "Confirmé",
-          sent: true,
-          seen: true,
-        },
-        {
-          id: "2",
-          name: "Amine & Kenza Tazi",
-          phone: "+212662345678",
-          email: "amine.tazi@example.com",
-          status: "En attente",
-          sent: false,
-          seen: false,
-        },
-      ];
-
-      const STORAGE_KEY_EVENT = "khotoba_event_v1";
-      const STORAGE_KEY_GUESTS = "khotoba_guests_v1";
-
-      let eventData = JSON.parse(localStorage.getItem(STORAGE_KEY_EVENT)) || {
-        ...DEFAULT_EVENT,
-      };
-      let guests = JSON.parse(localStorage.getItem(STORAGE_KEY_GUESTS)) || [
-        ...DEFAULT_GUESTS,
-      ];
+      // --- Supabase ---
+      const sb = supabase.createClient(
+        window.KHOTOBA_CONFIG.SUPABASE_URL,
+        window.KHOTOBA_CONFIG.SUPABASE_KEY,
+      );
+      let currentUser = null;
+      let eventId = null;
+      let eventData = { ...DEFAULT_EVENT };
+      let guests = [];
       let previewGuestName = "";
+
+      function esc(v) {
+        return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+        })[c]);
+      }
 
       const els = {
         brideName: document.getElementById("brideName"),
@@ -927,9 +939,27 @@
         );
       }
 
+      // Save event details to Supabase (debounced)
       function saveState() {
-        localStorage.setItem(STORAGE_KEY_EVENT, JSON.stringify(eventData));
-        localStorage.setItem(STORAGE_KEY_GUESTS, JSON.stringify(guests));
+        if (!eventId) return;
+        clearTimeout(window._saveTimer);
+        window._saveTimer = setTimeout(async () => {
+          const { error } = await sb
+            .from("events")
+            .update({ data: eventData, updated_at: new Date().toISOString() })
+            .eq("id", eventId);
+          if (error) showToast("❌ Erreur sauvegarde: " + error.message);
+        }, 600);
+      }
+
+      async function updateGuest(id, fields) {
+        const { error } = await sb.from("guests").update(fields).eq("id", id);
+        if (error) showToast("❌ " + error.message);
+        return !error;
+      }
+
+      function inviteLinkFor(guest) {
+        return `${window.location.origin}/invite.html?id=${guest.id}`;
       }
 
       function formatDisplayDate(dateStr, lang) {
@@ -1078,10 +1108,10 @@
           const tr = document.createElement("tr");
           tr.className = "hover:bg-amber-50/30 transition";
           tr.innerHTML = `
-            <td class="py-3 px-3 font-semibold text-stone-800">${guest.name}</td>
+            <td class="py-3 px-3 font-semibold text-stone-800">${esc(guest.name)}</td>
             <td class="py-3 px-3 text-xs text-stone-600">
-              <div>${guest.phone || "—"}</div>
-              ${guest.email ? `<div class="text-stone-400">${guest.email}</div>` : ""}
+              <div>${esc(guest.phone) || "—"}</div>
+              ${guest.email ? `<div class="text-stone-400">${esc(guest.email)}</div>` : ""}
             </td>
             <td class="py-3 px-3">
               <div class="flex flex-wrap items-center gap-1.5">
@@ -1101,9 +1131,12 @@
             </td>
             <td class="py-3 px-3 text-right">
               <div class="inline-flex items-center gap-1.5">
-                <button onclick="sendWhatsAppAPI('${guest.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1 transition" title="Envoyer image + message via WhatsApp">
+                <button onclick="sendWhatsAppAPI('${guest.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1 transition" title="Envoyer le lien d'invitation via WhatsApp">
                   <i data-lucide="send" class="w-3.5 h-3.5"></i>
                   WhatsApp
+                </button>
+                <button onclick="copyInviteLink('${guest.id}')" class="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 transition" title="Copier le lien d'invitation">
+                  <i data-lucide="link" class="w-3.5 h-3.5"></i>
                 </button>
                 <button onclick="previewForGuest('${guest.id}')" class="p-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 transition" title="Prévisualiser sur la carte">
                   <i data-lucide="eye" class="w-3.5 h-3.5"></i>
@@ -1131,7 +1164,7 @@
             const g = guests.find((x) => x.id === e.target.dataset.id);
             if (g) {
               g.status = e.target.value;
-              saveState();
+              updateGuest(g.id, { status: g.status });
               renderGuests();
             }
           });
@@ -1140,92 +1173,79 @@
         lucide.createIcons();
       }
 
-      // --- Envoi Image + Message via server.js ---
+      // --- Envoi via WhatsApp (wa.me) avec lien personnel ---
+      function buildWhatsAppText(guest) {
+        return (
+          `✨ *Invitation Personnelle — Khotoba*\n\n` +
+          `Salam *${guest.name}*,\n\n` +
+          `Vous avez reçu une invitation spéciale de la part de *${eventData.brideName} & ${eventData.groomName}* 💍\n\n` +
+          `👇 *Cliquez sur ce lien pour ouvrir votre invitation, récupérer votre QR Code et confirmer votre présence :*\n` +
+          inviteLinkFor(guest)
+        );
+      }
+
       async function sendWhatsAppAPI(guestId) {
         const guest = guests.find((g) => g.id === guestId);
-        if (!guest || !guest.phone) {
+        if (!guest) return;
+        const phone = (guest.phone || "").replace(/[^0-9]/g, "");
+        if (phone.length < 9) {
           showToast("⚠️ Nemra dyal téléphone naqsa!");
           return;
         }
-
-        const params = new URLSearchParams({
-          guest: guest.name,
-          phone: guest.phone.replace(/[^0-9]/g, ""),
-          bride: eventData.brideName,
-          groom: eventData.groomName,
-          families: eventData.families,
-          date: eventData.eventDate,
-          time: eventData.eventTime,
-          venue: eventData.venue,
-          maps: eventData.mapsLink,
-          msg: eventData.customMessage,
-        });
-
-        const inviteLink = `${window.location.origin}/invite.html?${params.toString()}`;
-        showToast(`⏳ Kan-sift l'lien l ${guest.name}...`);
-
-        try {
-          const res = await fetch("/api/send-invite", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              phone: guest.phone,
-              guestName: guest.name,
-              brideName: eventData.brideName,
-              groomName: eventData.groomName,
-              inviteLink,
-            }),
-          });
-
-          const data = await res.json();
-          if (data.success) {
-            guest.sent = true;
-            saveState();
-            renderGuests();
-            showToast(`✅ L'lien t-sift l ${guest.name} b najah!`);
-          } else {
-            showToast(`❌ Mochkil: ${data.error}`);
-          }
-        } catch (err) {
-          console.error(err);
-          showToast("❌ Erreur de connexion m3a server.js");
+        const url = `https://wa.me/${phone}?text=${encodeURIComponent(buildWhatsAppText(guest))}`;
+        window.open(url, "_blank");
+        if (!guest.sent) {
+          guest.sent = true;
+          await updateGuest(guest.id, { sent: true, sent_at: new Date().toISOString() });
+          renderGuests();
         }
       }
 
-      // --- Auto-tracking (Vu + Confirmé / Décliné) kol 3 secondes ---
-      async function syncTrackingFromServer() {
+      async function copyInviteLink(guestId) {
+        const guest = guests.find((g) => g.id === guestId);
+        if (!guest) return;
+        const link = inviteLinkFor(guest);
         try {
-          const res = await fetch("/api/status");
-          const tracking = await res.json();
-          let changed = false;
-
-          guests.forEach((g) => {
-            const clean = (g.phone || "").replace(/[^0-9]/g, "");
-            const t = tracking[clean];
-            if (!t) return;
-
-            if (t.seen && !g.seen) {
-              g.seen = true;
-              changed = true;
-            }
-            if (
-              t.status &&
-              t.status !== "En attente" &&
-              g.status !== t.status
-            ) {
-              g.status = t.status;
-              changed = true;
-              showToast(`📩 ${g.name} : ${t.status}`);
-            }
-          });
-
-          if (changed) {
-            saveState();
-            renderGuests();
-          }
-        } catch (e) {
-          // Server offline
+          await navigator.clipboard.writeText(link);
+          showToast("🔗 Lien copié !");
+        } catch {
+          copyTextFallback(link);
         }
+      }
+
+      // --- Live tracking (Vu + Confirmé / Décliné) via Supabase Realtime ---
+      function subscribeRealtime() {
+        sb.channel("guests-live")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "guests", filter: `event_id=eq.${eventId}` },
+            (payload) => {
+              if (payload.eventType === "DELETE") {
+                guests = guests.filter((g) => g.id !== payload.old.id);
+              } else {
+                const row = payload.new;
+                const old = guests.find((g) => g.id === row.id);
+                if (old && old.status !== row.status && row.status !== "En attente") {
+                  showToast(`📩 ${row.name} : ${row.status}`);
+                }
+                if (old) Object.assign(old, row);
+                else guests.unshift(row);
+              }
+              renderGuests();
+            },
+          )
+          .subscribe();
+      }
+
+      async function loadGuests() {
+        const { data, error } = await sb
+          .from("guests")
+          .select("*")
+          .eq("event_id", eventId)
+          .order("created_at", { ascending: false });
+        if (error) return showToast("❌ " + error.message);
+        guests = data;
+        renderGuests();
       }
 
       function previewForGuest(guestId) {
@@ -1236,9 +1256,12 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
-      function deleteGuest(guestId) {
-        guests = guests.filter((g) => g.id !== guestId);
-        saveState();
+      async function deleteGuest(guestId) {
+        const g = guests.find((x) => x.id === guestId);
+        if (!g || !confirm(`Supprimer ${g.name} ?`)) return;
+        const { error } = await sb.from("guests").delete().eq("id", guestId);
+        if (error) return showToast("❌ " + error.message);
+        guests = guests.filter((x) => x.id !== guestId);
         renderGuests();
       }
 
@@ -1313,22 +1336,19 @@
 
       document
         .getElementById("addGuestForm")
-        .addEventListener("submit", (e) => {
+        .addEventListener("submit", async (e) => {
           e.preventDefault();
           const name = document.getElementById("guestNameInput").value.trim();
           const phone = document.getElementById("guestPhoneInput").value.trim();
           const email = document.getElementById("guestEmailInput").value.trim();
           if (!name) return;
-          guests.unshift({
-            id: Date.now().toString(),
-            name,
-            phone,
-            email,
-            status: "En attente",
-            sent: false,
-            seen: false,
-          });
-          saveState();
+          const { data, error } = await sb
+            .from("guests")
+            .insert({ event_id: eventId, name, phone: phone === "+212" ? "" : phone, email })
+            .select()
+            .single();
+          if (error) return showToast("❌ " + error.message);
+          if (!guests.some((g) => g.id === data.id)) guests.unshift(data);
           renderGuests();
           e.target.reset();
           document.getElementById("guestPhoneInput").value = "+212 ";
@@ -1341,32 +1361,25 @@
       document.getElementById("closeBulkBtn").addEventListener("click", () => {
         document.getElementById("bulkPanel").classList.add("hidden");
       });
-      document.getElementById("importBulkBtn").addEventListener("click", () => {
-        const lines = document
+      document.getElementById("importBulkBtn").addEventListener("click", async () => {
+        const rows = document
           .getElementById("bulkTextarea")
           .value.split("\n")
           .map((l) => l.trim())
-          .filter(Boolean);
-        lines.forEach((line) => {
-          const [name, phone = "", email = ""] = line
-            .split(",")
-            .map((s) => s.trim());
-          if (name)
-            guests.unshift({
-              id: Date.now().toString() + Math.random(),
-              name,
-              phone,
-              email,
-              status: "En attente",
-              sent: false,
-              seen: false,
-            });
-        });
-        saveState();
+          .filter(Boolean)
+          .map((line) => {
+            const [name, phone = "", email = ""] = line.split(",").map((s) => s.trim());
+            return { event_id: eventId, name, phone, email };
+          })
+          .filter((r) => r.name);
+        if (!rows.length) return;
+        const { data, error } = await sb.from("guests").insert(rows).select();
+        if (error) return showToast("❌ " + error.message);
+        data.forEach((d) => { if (!guests.some((g) => g.id === d.id)) guests.unshift(d); });
         renderGuests();
         document.getElementById("bulkTextarea").value = "";
         document.getElementById("bulkPanel").classList.add("hidden");
-        showToast(`${lines.length} invité(s) importé(s) !`);
+        showToast(`${data.length} invité(s) importé(s) !`);
       });
 
       document.getElementById("resetDemoBtn").addEventListener("click", () => {
@@ -1377,11 +1390,77 @@
         showToast("Formulaire réinitialisé.");
       });
 
+      // --- Auth ---
+      let authMode = "login";
+      const authScreen = document.getElementById("authScreen");
+      const authMsg = document.getElementById("authMsg");
+      document.getElementById("authToggle").addEventListener("click", () => {
+        authMode = authMode === "login" ? "signup" : "login";
+        document.getElementById("authTitle").textContent =
+          authMode === "login" ? "Connexion" : "Créer un compte";
+        document.getElementById("authSubmit").textContent =
+          authMode === "login" ? "Se connecter" : "Créer le compte";
+        document.getElementById("authToggle").textContent =
+          authMode === "login" ? "Pas de compte ? Créer un compte" : "Déjà un compte ? Se connecter";
+        authMsg.textContent = "";
+      });
+      document.getElementById("authForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = document.getElementById("authEmail").value.trim();
+        const password = document.getElementById("authPassword").value;
+        authMsg.textContent = "⏳ ...";
+        const fn = authMode === "login" ? sb.auth.signInWithPassword : sb.auth.signUp;
+        const { data, error } = await fn.call(sb.auth, {
+          email,
+          password,
+          options: { emailRedirectTo: window.location.origin },
+        });
+        if (error) return (authMsg.textContent = "❌ " + error.message);
+        if (authMode === "signup" && !data.session)
+          authMsg.textContent = "📧 Vérifiez votre email pour confirmer le compte, puis connectez-vous.";
+      });
+      document.getElementById("logoutBtn").addEventListener("click", async () => {
+        await sb.auth.signOut();
+        location.reload();
+      });
+
+      async function loadOrCreateEvent() {
+        let { data, error } = await sb.from("events").select("*").maybeSingle();
+        if (error) return showToast("❌ " + error.message);
+        if (!data) {
+          const res = await sb.from("events").insert({ data: DEFAULT_EVENT }).select().single();
+          if (res.error) return showToast("❌ " + res.error.message);
+          data = res.data;
+        }
+        eventId = data.id;
+        eventData = { ...DEFAULT_EVENT, ...(data.data || {}) };
+      }
+
+      async function startApp(user) {
+        if (currentUser) return;
+        currentUser = user;
+        authScreen.classList.add("hidden");
+        document.getElementById("userEmail").textContent = user.email;
+        document.getElementById("userBox").classList.remove("hidden");
+        document.getElementById("userBox").classList.add("flex");
+        await loadOrCreateEvent();
+        syncFormFromState();
+        renderCard();
+        await loadGuests();
+        subscribeRealtime();
+      }
+
       // Init
       syncFormFromState();
       renderCard();
       renderGuests();
-      setInterval(syncTrackingFromServer, 3000);
+      sb.auth.getSession().then(({ data }) => {
+        if (data.session) startApp(data.session.user);
+        else authScreen.classList.remove("hidden");
+      });
+      sb.auth.onAuthStateChange((_evt, session) => {
+        if (session) startApp(session.user);
+      });
     </script>
   </body>
 </html>

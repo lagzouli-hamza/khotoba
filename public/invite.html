@@ -13,6 +13,8 @@
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/config.js"></script>
     <style>
       body {
         margin: 0;
@@ -301,56 +303,87 @@
     </div>
 
     <script>
-      const params = new URLSearchParams(window.location.search);
-      const guestName = params.get("guest") || "Invité";
-      const guestPhone = params.get("phone") || "";
-      const bride = params.get("bride") || "Salma Benjelloun";
-      const groom = params.get("groom") || "Youssef El Amrani";
-      const families =
-        params.get("families") || "Familles Benjelloun & El Amrani";
-      const eventDate = params.get("date") || "2026-12-26";
-      const eventTime = params.get("time") || "19:00";
-      const venue = params.get("venue") || "Villa Les Oliviers, Tanger";
-      const maps =
-        params.get("maps") || "https://maps.google.com/?q=Tangier,Morocco";
-      const msg = params.get("msg");
-
-      if (params.get("guest")) {
-        document.getElementById("envGuestName").textContent = guestName;
-        document.getElementById("cardGuestName").textContent = guestName;
-        document.getElementById("guestBadge").classList.remove("hidden");
-      }
-      document.getElementById("cardBride").textContent = bride;
-      document.getElementById("cardGroom").textContent = groom;
-      document.getElementById("cardFamilies").textContent = families;
-      document.getElementById("cardTime").textContent = eventTime;
-      document.getElementById("cardVenue").textContent = venue;
-      document.getElementById("mapsBtn").href = maps;
-      if (msg) document.getElementById("cardMessage").textContent = msg;
-
-      const d = new Date(`${eventDate}T${eventTime}:00`);
-      document.getElementById("cardDate").textContent = d.toLocaleDateString(
-        "fr-FR",
-        {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        },
+      const sb = supabase.createClient(
+        window.KHOTOBA_CONFIG.SUPABASE_URL,
+        window.KHOTOBA_CONFIG.SUPABASE_KEY,
       );
+      const params = new URLSearchParams(window.location.search);
+      const guestId = params.get("id");
+      let guestName = params.get("guest") || "Invité";
+      let guestPhone = params.get("phone") || "";
+      let bride = params.get("bride") || "Salma Benjelloun";
+      let groom = params.get("groom") || "Youssef El Amrani";
+      let families = params.get("families") || "Familles Benjelloun & El Amrani";
+      let eventDate = params.get("date") || "2026-12-26";
+      let eventTime = params.get("time") || "19:00";
+      let venue = params.get("venue") || "Villa Les Oliviers, Tanger";
+      let maps = params.get("maps") || "https://maps.google.com/?q=Tangier,Morocco";
+      let msg = params.get("msg");
+      let hasGuest = !!params.get("guest");
+      let d = new Date(`${eventDate}T${eventTime}:00`);
 
-      // Generate QR Code with guest info
-      const qrData = `KHOTOBA: ${bride} & ${groom}\nInvite: ${guestName}\nTel: ${guestPhone}\nDate: ${eventDate} ${eventTime}\nLieu: ${venue}`;
-      new QRCode(document.getElementById("qrcode"), {
-        text: qrData,
-        width: 112,
-        height: 112,
-        colorDark: "#063024",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M,
-      });
-      document.getElementById("qrCaption").textContent =
-        `${guestName} • ${guestPhone || "Pass VIP"}`;
+      function render() {
+        if (hasGuest) {
+          document.getElementById("envGuestName").textContent = guestName;
+          document.getElementById("cardGuestName").textContent = guestName;
+          document.getElementById("guestBadge").classList.remove("hidden");
+        }
+        document.getElementById("cardBride").textContent = bride;
+        document.getElementById("cardGroom").textContent = groom;
+        document.getElementById("cardFamilies").textContent = families;
+        document.getElementById("cardTime").textContent = eventTime;
+        document.getElementById("cardVenue").textContent = venue;
+        if (/^https?:\/\//i.test(maps)) document.getElementById("mapsBtn").href = maps;
+        if (msg) document.getElementById("cardMessage").textContent = msg;
+
+        d = new Date(`${eventDate}T${eventTime}:00`);
+        document.getElementById("cardDate").textContent = d.toLocaleDateString("fr-FR", {
+          weekday: "long", day: "numeric", month: "long", year: "numeric",
+        });
+
+        // QR Code with guest info
+        const qrData = guestId
+          ? `KHOTOBA:${guestId}\n${bride} & ${groom}\nInvite: ${guestName}\nDate: ${eventDate} ${eventTime}`
+          : `KHOTOBA: ${bride} & ${groom}\nInvite: ${guestName}\nTel: ${guestPhone}\nDate: ${eventDate} ${eventTime}\nLieu: ${venue}`;
+        const qrEl = document.getElementById("qrcode");
+        qrEl.innerHTML = "";
+        new QRCode(qrEl, {
+          text: qrData, width: 112, height: 112,
+          colorDark: "#063024", colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M,
+        });
+        document.getElementById("qrCaption").textContent =
+          `${guestName} • ${guestPhone || "Pass VIP"}`;
+        updateCountdown();
+      }
+
+      async function loadInvitation() {
+        if (!guestId) return;
+        const { data, error } = await sb.rpc("get_invitation", { p_guest: guestId });
+        if (error || !data) {
+          document.getElementById("rsvpFeedback").textContent = "Invitation introuvable.";
+          return;
+        }
+        const e = data.event || {};
+        guestName = data.guest.name;
+        guestPhone = data.guest.phone || "";
+        hasGuest = true;
+        bride = e.brideName || bride;
+        groom = e.groomName || groom;
+        families = e.families ?? families;
+        eventDate = e.eventDate || eventDate;
+        eventTime = e.eventTime || eventTime;
+        venue = e.venue || venue;
+        maps = e.mapsLink || maps;
+        msg = e.customMessage || msg;
+        render();
+        if (data.guest.status && data.guest.status !== "En attente") {
+          document.getElementById("rsvpFeedback").textContent =
+            data.guest.status === "Confirmé"
+              ? "Votre présence est déjà confirmée ✅"
+              : "Vous avez déjà répondu 🙏";
+        }
+      }
 
       // Open Envelope
       document
@@ -384,7 +417,8 @@
           Math.floor((diff / 1000) % 60),
         ).padStart(2, "0");
       }
-      updateCountdown();
+      render();
+      loadInvitation();
       setInterval(updateCountdown, 1000);
 
       // Download card as PNG (with QR Code)
@@ -403,37 +437,25 @@
           link.click();
         });
 
-      // RSVP -> server.js
+      // RSVP -> Supabase
       async function sendRsvp(status) {
         const fb = document.getElementById("rsvpFeedback");
-        fb.textContent = "Envoi en cours...";
-        try {
-          const res = await fetch("/api/rsvp", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              phone: guestPhone,
-              name: guestName,
-              status,
-            }),
-          });
-          if (res.ok) {
-            fb.textContent =
-              status === "Confirmé"
-                ? "Merci ! Votre présence est confirmée ✅"
-                : "Merci pour votre réponse 🙏";
-            if (status === "Confirmé")
-              confetti({
-                particleCount: 50,
-                spread: 60,
-                colors: ["#D4AF37", "#FFFFFF"],
-              });
-          } else {
-            fb.textContent = "Erreur lors de l'envoi.";
-          }
-        } catch {
-          fb.textContent = "Serveur hors ligne.";
+        if (!guestId) {
+          fb.textContent = "Lien d'invitation non personnalisé.";
+          return;
         }
+        fb.textContent = "Envoi en cours...";
+        const { data, error } = await sb.rpc("submit_rsvp", { p_guest: guestId, p_status: status });
+        if (error || !data) {
+          fb.textContent = "Erreur lors de l'envoi.";
+          return;
+        }
+        fb.textContent =
+          status === "Confirmé"
+            ? "Merci ! Votre présence est confirmée ✅"
+            : "Merci pour votre réponse 🙏";
+        if (status === "Confirmé")
+          confetti({ particleCount: 50, spread: 60, colors: ["#D4AF37", "#FFFFFF"] });
       }
       document
         .getElementById("rsvpYesBtn")
