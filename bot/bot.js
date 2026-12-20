@@ -46,7 +46,10 @@ function buildText(guest, ev) {
   );
 }
 
-const client = new Client({
+let client = null;
+
+function startClient() {
+client = new Client({
   authStrategy: new LocalAuth(),
   puppeteer: { headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] },
 });
@@ -113,6 +116,27 @@ client.on("message", async (msg) => {
   }
 });
 
+client.initialize();
+}
+
+// Bouton "Déconnecter WhatsApp" f site
+let handlingCommand = false;
+async function checkCommand() {
+  if (!owner || handlingCommand) return;
+  const { data } = await sb.from("wa_bot").select("command").eq("owner", owner).maybeSingle();
+  if (data?.command !== "logout") return;
+  handlingCommand = true;
+  console.log("🔌 Déconnexion WhatsApp demandée mn site...");
+  await sb.from("wa_bot").update({ command: null }).eq("owner", owner);
+  ready = false;
+  state = "starting";
+  try { await client.logout(); } catch (e) { console.error("logout:", e.message); }
+  try { await client.destroy(); } catch {}
+  await heartbeat({ phone: null });
+  startClient(); // QR jdid ghadi ytla3 f site
+  handlingCommand = false;
+}
+
 // Kol 3 secondes: n9lbo 3la invités li tclicka 3lihom WhatsApp f site
 async function processQueue() {
   if (!ready || sending) return;
@@ -161,8 +185,9 @@ async function processQueue() {
   owner = data.user.id;
   console.log(`🔐 Connecté au site: ${data.user.email}`);
   await heartbeat();
-  client.initialize();
+  startClient();
   setInterval(processQueue, 3000);
+  setInterval(checkCommand, 3000);
   setInterval(() => heartbeat(), 15000);
 })();
 
