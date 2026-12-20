@@ -85,7 +85,22 @@ client.on("qr", (qr) => {
   heartbeat();
 });
 
+// WhatsApp Web y9der y7ll popup (alert/confirm) li kay-blocki l page -> n-sddouh automatiquement
+function guardDialogs() {
+  const page = client.pupPage;
+  if (!page || page.__dialogGuard) return;
+  page.__dialogGuard = true;
+  page.on("dialog", async (d) => {
+    console.log(`🪟 Popup f WhatsApp Web (${d.type()}): ${d.message()}`);
+    try { await d.accept(); } catch {}
+  });
+  page.on("pageerror", (e) => console.log("pageerror:", e.message));
+}
+client.on("authenticated", () => { console.log("🔑 authenticated"); guardDialogs(); });
+client.on("loading_screen", (p, m) => { guardDialogs(); console.log(`⌛ loading ${p}% ${m || ""}`); });
+
 client.on("ready", async () => {
+  guardDialogs();
   ready = true;
   state = "authorized";
   lastQr = null;
