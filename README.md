@@ -27,3 +27,6 @@ npm run dev   # http://localhost:3000
 - **Green-API** (WhatsApp lié par QR code) : `GREEN_API_ID`, `GREEN_API_TOKEN` (optionnel `GREEN_API_URL`).
 
 Sans config, le bouton ouvre WhatsApp (wa.me) avec le message prêt.
+
+### Webhook (Vu ✓✓ + réponses 1/2)
+Green-API › instance › Settings : `webhookUrl = https://khotoba-invite.vercel.app/api/wa-webhook`, `webhookUrlToken = <secret>`, activer *outgoing message status* et *incoming messages*.
