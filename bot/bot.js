@@ -30,6 +30,13 @@ async function heartbeat(extra = {}) {
   if (error) console.error("heartbeat:", error.message);
 }
 
+function withTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, rej) => setTimeout(() => rej(new Error(`${label}: timeout ${ms / 1000}s`)), ms)),
+  ]);
+}
+
 function cleanPhone(p) {
   return String(p || "").replace(/[^0-9]/g, "");
 }
@@ -157,9 +164,21 @@ async function processQueue() {
       const phone = cleanPhone(guest.phone);
       try {
         if (phone.length < 9) throw new Error("numéro invalide");
-        const numberId = await client.getNumberId(phone);
-        if (!numberId) throw new Error("had nemra ma 3ndhach WhatsApp");
-        const sent = await client.sendMessage(numberId._serialized, buildText(guest, guest.events?.data || {}));
+        console.log(`⏳ Kan-sift l ${guest.name} (${phone})...`);
+        let chatId = `${phone}@c.us`;
+        try {
+          const numberId = await withTimeout(client.getNumberId(phone), 15000, "getNumberId");
+          if (numberId === null) throw new Error("had nemra ma 3ndhach WhatsApp");
+          if (numberId?._serialized) chatId = numberId._serialized;
+        } catch (e) {
+          if (/ma 3ndhach/.test(e.message)) throw e;
+          console.warn(`⚠️ ${e.message} — n-jarrbo direct ${chatId}`);
+        }
+        const sent = await withTimeout(
+          client.sendMessage(chatId, buildText(guest, guest.events?.data || {})),
+          30000,
+          "sendMessage",
+        );
         await sb.from("guests").update({
           send_requested: false, sent: true, sent_at: new Date().toISOString(), wa_message_id: sent.id._serialized,
         }).eq("id", guest.id);
