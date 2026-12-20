@@ -69,6 +69,10 @@ function startClient() {
 clearChromiumLocks();
 client = new Client({
   authStrategy: new LocalAuth(),
+  takeoverOnConflict: true,
+  takeoverTimeoutMs: 0,
+  userAgent:
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
   puppeteer: {
     headless: true,
     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
@@ -93,6 +97,9 @@ client.on("ready", async () => {
   console.log(`✅ WhatsApp m-connecté (${me}) — l bot wajed bach y-sift!`);
   await heartbeat({ phone: me });
 });
+
+client.on("change_state", (s) => console.log("🔄 WhatsApp state:", s));
+client.on("auth_failure", (m) => console.log("❌ auth_failure:", m));
 
 client.on("disconnected", (r) => {
   ready = false;
@@ -175,7 +182,8 @@ async function processQueue() {
       const phone = cleanPhone(guest.phone);
       try {
         if (phone.length < 9) throw new Error("numéro invalide");
-        console.log(`⏳ Kan-sift l ${guest.name} (${phone})...`);
+        const st = await withTimeout(client.getState(), 10000, "getState").catch((e) => e.message);
+        console.log(`⏳ Kan-sift l ${guest.name} (${phone})... [state: ${st}]`);
         let chatId = `${phone}@c.us`;
         try {
           const numberId = await withTimeout(client.getNumberId(phone), 15000, "getNumberId");
@@ -186,7 +194,7 @@ async function processQueue() {
           console.warn(`⚠️ ${e.message} — n-jarrbo direct ${chatId}`);
         }
         const sent = await withTimeout(
-          client.sendMessage(chatId, buildText(guest, guest.events?.data || {})),
+          client.sendMessage(chatId, buildText(guest, guest.events?.data || {}), { sendSeen: false }),
           30000,
           "sendMessage",
         );
