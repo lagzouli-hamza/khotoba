@@ -55,7 +55,18 @@ function buildText(guest, ev) {
 
 let client = null;
 
+// Chromium kay-khlli lock files f session mlli kaytsedd b9sse7 (redeploy) -> n7ydouhom
+function clearChromiumLocks() {
+  const fs = require("fs");
+  const path = require("path");
+  const dir = path.join(__dirname, ".wwebjs_auth", "session");
+  for (const f of ["SingletonLock", "SingletonCookie", "SingletonSocket"]) {
+    try { fs.rmSync(path.join(dir, f), { force: true }); } catch {}
+  }
+}
+
 function startClient() {
+clearChromiumLocks();
 client = new Client({
   authStrategy: new LocalAuth(),
   puppeteer: {
