@@ -1,0 +1,6 @@
+@"
+node_modules/
+.wwebjs_auth/
+.wwebjs_cache/
+.env
+"@ | Set-Content -Path .gitignore -Encoding utf8
