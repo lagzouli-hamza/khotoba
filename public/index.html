@@ -195,6 +195,9 @@
         <div class="flex items-center gap-3">
         <div id="userBox" class="hidden items-center gap-2 text-xs text-stone-500">
           <span id="userEmail" class="hidden md:inline"></span>
+          <button id="waConnectBtn" class="px-2.5 py-1.5 rounded-lg border border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-semibold flex items-center gap-1" title="Connecter WhatsApp">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span id="waState">WhatsApp</span>
+          </button>
           <button id="logoutBtn" class="px-2.5 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-100 font-semibold" title="Déconnexion">
             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
           </button>
@@ -1462,6 +1465,37 @@
         location.reload();
       });
 
+      // --- Connect WhatsApp (Green-API) with a pairing code ---
+      async function authHeader() {
+        const { data } = await sb.auth.getSession();
+        return { Authorization: `Bearer ${data.session?.access_token || ""}` };
+      }
+      async function refreshWaState() {
+        try {
+          const r = await fetch("/api/wa-connect", { headers: await authHeader() });
+          const d = await r.json();
+          const el = document.getElementById("waState");
+          if (r.status === 503) el.textContent = "WhatsApp: non configuré";
+          else el.textContent = d.state === "authorized" ? "WhatsApp ✅" : "WhatsApp ⚠️";
+        } catch {}
+      }
+      document.getElementById("waConnectBtn").addEventListener("click", async () => {
+        const phone = prompt("Numéro WhatsApp à connecter (ex: 2126XXXXXXXX) :", "212");
+        if (!phone) return;
+        showToast("⏳ Génération du code...");
+        const r = await fetch("/api/wa-connect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(await authHeader()) },
+          body: JSON.stringify({ phone }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return showToast("❌ " + (d.error || "Erreur"));
+        alert(
+          `Code: ${d.code}\n\nWhatsApp › ⋮ › Appareils connectés › Connecter un appareil › Connecter avec un numéro de téléphone, puis entrez ce code.`,
+        );
+        setTimeout(refreshWaState, 20000);
+      });
+
       async function loadOrCreateEvent() {
         let { data, error } = await sb.from("events").select("*").maybeSingle();
         if (error) return showToast("❌ " + error.message);
@@ -1486,6 +1520,7 @@
         renderCard();
         await loadGuests();
         subscribeRealtime();
+        refreshWaState();
       }
 
       // Init
