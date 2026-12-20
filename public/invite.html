@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Invitation — Khotoba</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(
+          circle at 20% 20%,
+          #0d4f3d 0%,
+          #063024 65%,
+          #042119 100%
+        );
+        color: #f8f1e1;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        overflow-x: hidden;
+      }
+      .font-script {
+        font-family: "Great Vibes", cursive;
+      }
+      .font-serif {
+        font-family: "Playfair Display", serif;
+      }
+      .font-amiri {
+        font-family: "Amiri", serif;
+      }
+      .zellige-bg {
+        position: fixed;
+        inset: 0;
+        opacity: 0.07;
+        background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23D4AF37' stroke-width='1'%3E%3Cpath d='M30 0L60 30L30 60L0 30z'/%3E%3Cpath d='M30 8L52 30L30 52L8 30z'/%3E%3Ccircle cx='30' cy='30' r='6'/%3E%3C/g%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 0;
+      }
+      #envelopeScreen {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(
+          circle at 50% 40%,
+          #0f5743 0%,
+          #042119 100%
+        );
+        transition:
+          opacity 0.8s ease,
+          transform 0.8s ease;
+      }
+      #envelopeScreen.opened {
+        opacity: 0;
+        transform: scale(1.1);
+        pointer-events: none;
+      }
+      .wax-seal {
+        width: 96px;
+        height: 96px;
+        border-radius: 9999px;
+        background: radial-gradient(
+          circle at 30% 30%,
+          #f5d77f,
+          #c59b27 60%,
+          #835f12
+        );
+        box-shadow:
+          0 10px 30px rgba(0, 0, 0, 0.45),
+          inset 0 2px 6px rgba(255, 255, 255, 0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        animation: pulseSeal 2s infinite;
+      }
+      @keyframes pulseSeal {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.07);
+        }
+      }
+      .reveal-item {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: all 0.7s ease;
+      }
+      .card-visible .reveal-item {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .delay-1 {
+        transition-delay: 0.1s;
+      }
+      .delay-2 {
+        transition-delay: 0.25s;
+      }
+      .delay-3 {
+        transition-delay: 0.4s;
+      }
+      .delay-4 {
+        transition-delay: 0.55s;
+      }
+      .delay-5 {
+        transition-delay: 0.7s;
+      }
+    </style>
+  </head>
+  <body class="flex flex-col items-center justify-center p-4 sm:p-6 gap-4">
+    <div class="zellige-bg"></div>
+
+    <!-- Envelope Opening Screen -->
+    <div id="envelopeScreen" class="px-6 text-center">
+      <p class="font-amiri text-xl text-amber-200 mb-3">
+        بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+      </p>
+      <p class="text-xs uppercase tracking-[0.3em] text-amber-300/90 mb-2">
+        Invitation personnelle
+      </p>
+      <h2
+        id="envGuestName"
+        class="font-serif text-2xl sm:text-3xl text-white font-bold mb-8"
+      >
+        Cher Invité
+      </h2>
+
+      <button
+        id="openEnvelopeBtn"
+        class="wax-seal border-2 border-amber-200/80 text-emerald-950 font-serif font-bold text-lg"
+      >
+        Ouvrir
+      </button>
+      <p class="text-xs text-amber-100/70 mt-5 animate-pulse">
+        Cliquez sur le sceau doré
+      </p>
+    </div>
+
+    <!-- Downloadable Card Area -->
+    <main
+      id="mainCard"
+      class="relative z-10 w-full max-w-lg rounded-t-[9rem] rounded-b-3xl border-2 border-amber-400/70 bg-emerald-950/85 backdrop-blur-md p-6 sm:p-9 shadow-2xl text-center"
+    >
+      <div class="space-y-4">
+        <div class="reveal-item delay-1">
+          <p class="font-amiri text-lg text-amber-200">
+            بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+          </p>
+          <p
+            class="text-[11px] uppercase tracking-[0.28em] text-amber-300/90 mt-1"
+          >
+            Invitation aux Fiançailles
+          </p>
+        </div>
+
+        <div class="reveal-item delay-2 py-1">
+          <p id="cardFamilies" class="text-xs text-amber-100/80 mb-2">
+            Familles Benjelloun & El Amrani
+          </p>
+          <h1
+            id="cardBride"
+            class="font-script text-5xl sm:text-6xl text-amber-100 leading-tight"
+          >
+            Salma Benjelloun
+          </h1>
+          <div
+            class="flex items-center justify-center gap-3 my-1 text-amber-400"
+          >
+            <span class="h-px w-10 bg-amber-400/60"></span>
+            <span class="font-serif italic text-xl">&amp;</span>
+            <span class="h-px w-10 bg-amber-400/60"></span>
+          </div>
+          <h1
+            id="cardGroom"
+            class="font-script text-5xl sm:text-6xl text-amber-100 leading-tight"
+          >
+            Youssef El Amrani
+          </h1>
+        </div>
+
+        <div id="guestBadge" class="reveal-item delay-2 hidden">
+          <span
+            class="inline-block px-4 py-1.5 rounded-full border border-amber-400/50 bg-amber-400/10 text-xs text-amber-100"
+          >
+            Spécialement pour : <strong id="cardGuestName"></strong>
+          </span>
+        </div>
+
+        <p
+          id="cardMessage"
+          class="reveal-item delay-3 text-sm leading-relaxed text-amber-50/90 max-w-sm mx-auto"
+        >
+          C'est avec une immense joie que nous vous convions à partager ce
+          moment précieux et à célébrer notre Khotoba entourés de nos familles
+          et amis.
+        </p>
+
+        <!-- Countdown -->
+        <div
+          class="reveal-item delay-3 grid grid-cols-4 gap-2 max-w-xs mx-auto pt-1"
+        >
+          <div class="rounded-xl bg-black/25 border border-amber-400/30 py-1.5">
+            <div id="cdDays" class="text-lg font-bold text-amber-300">00</div>
+            <div class="text-[10px] uppercase text-amber-100/70">Jours</div>
+          </div>
+          <div class="rounded-xl bg-black/25 border border-amber-400/30 py-1.5">
+            <div id="cdHours" class="text-lg font-bold text-amber-300">00</div>
+            <div class="text-[10px] uppercase text-amber-100/70">Heures</div>
+          </div>
+          <div class="rounded-xl bg-black/25 border border-amber-400/30 py-1.5">
+            <div id="cdMins" class="text-lg font-bold text-amber-300">00</div>
+            <div class="text-[10px] uppercase text-amber-100/70">Min</div>
+          </div>
+          <div class="rounded-xl bg-black/25 border border-amber-400/30 py-1.5">
+            <div id="cdSecs" class="text-lg font-bold text-amber-300">00</div>
+            <div class="text-[10px] uppercase text-amber-100/70">Sec</div>
+          </div>
+        </div>
+
+        <!-- Date / Time / Venue -->
+        <div
+          class="reveal-item delay-4 border-t border-amber-400/30 pt-3 space-y-1.5 text-sm"
+        >
+          <p class="font-semibold text-amber-100">
+            📅 <span id="cardDate">Samedi 26 Décembre 2026</span> •
+            <span id="cardTime">19:00</span>
+          </p>
+          <p class="text-amber-100/90">
+            🏛️ <span id="cardVenue">Villa Les Oliviers, Tanger</span>
+          </p>
+          <a
+            id="mapsBtn"
+            href="https://maps.google.com"
+            target="_blank"
+            class="inline-flex items-center gap-1.5 mt-1 px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-amber-300/40 text-xs text-amber-200 transition"
+          >
+            🗺️ Voir sur Google Maps
+          </a>
+        </div>
+
+        <!-- Personalized QR Code Pass -->
+        <div
+          class="reveal-item delay-5 pt-3 border-t border-amber-400/30 flex flex-col items-center gap-2"
+        >
+          <p class="text-[10px] uppercase tracking-[0.22em] text-amber-200/80">
+            Pass d'entrée personnel (QR Code)
+          </p>
+          <div
+            class="bg-white p-2.5 rounded-2xl shadow-lg border-2 border-amber-400/60"
+          >
+            <div id="qrcode"></div>
+          </div>
+          <p id="qrCaption" class="text-[11px] text-amber-100/75"></p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Actions under the card (Not included in PNG download) -->
+    <div
+      id="actionButtons"
+      class="relative z-10 w-full max-w-lg space-y-2.5 hidden"
+    >
+      <button
+        id="downloadBtn"
+        class="w-full py-3 rounded-2xl bg-white text-emerald-950 font-bold text-sm shadow-lg hover:bg-amber-50 transition active:scale-95"
+      >
+        📥 Télécharger l'invitation + QR Code (PNG)
+      </button>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button
+          id="rsvpYesBtn"
+          class="py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-400 text-emerald-950 font-bold text-sm shadow-lg hover:brightness-110 transition active:scale-95"
+        >
+          Oui, je viens ✅
+        </button>
+        <button
+          id="rsvpNoBtn"
+          class="py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-amber-300/40 text-amber-100 font-semibold text-sm transition active:scale-95"
+        >
+          Désolé ❌
+        </button>
+      </div>
+      <p
+        id="rsvpFeedback"
+        class="text-xs text-center text-amber-200 min-h-[18px]"
+      ></p>
+    </div>
+
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const guestName = params.get("guest") || "Invité";
+      const guestPhone = params.get("phone") || "";
+      const bride = params.get("bride") || "Salma Benjelloun";
+      const groom = params.get("groom") || "Youssef El Amrani";
+      const families =
+        params.get("families") || "Familles Benjelloun & El Amrani";
+      const eventDate = params.get("date") || "2026-12-26";
+      const eventTime = params.get("time") || "19:00";
+      const venue = params.get("venue") || "Villa Les Oliviers, Tanger";
+      const maps =
+        params.get("maps") || "https://maps.google.com/?q=Tangier,Morocco";
+      const msg = params.get("msg");
+
+      if (params.get("guest")) {
+        document.getElementById("envGuestName").textContent = guestName;
+        document.getElementById("cardGuestName").textContent = guestName;
+        document.getElementById("guestBadge").classList.remove("hidden");
+      }
+      document.getElementById("cardBride").textContent = bride;
+      document.getElementById("cardGroom").textContent = groom;
+      document.getElementById("cardFamilies").textContent = families;
+      document.getElementById("cardTime").textContent = eventTime;
+      document.getElementById("cardVenue").textContent = venue;
+      document.getElementById("mapsBtn").href = maps;
+      if (msg) document.getElementById("cardMessage").textContent = msg;
+
+      const d = new Date(`${eventDate}T${eventTime}:00`);
+      document.getElementById("cardDate").textContent = d.toLocaleDateString(
+        "fr-FR",
+        {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        },
+      );
+
+      // Generate QR Code with guest info
+      const qrData = `KHOTOBA: ${bride} & ${groom}\nInvite: ${guestName}\nTel: ${guestPhone}\nDate: ${eventDate} ${eventTime}\nLieu: ${venue}`;
+      new QRCode(document.getElementById("qrcode"), {
+        text: qrData,
+        width: 112,
+        height: 112,
+        colorDark: "#063024",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M,
+      });
+      document.getElementById("qrCaption").textContent =
+        `${guestName} • ${guestPhone || "Pass VIP"}`;
+
+      // Open Envelope
+      document
+        .getElementById("openEnvelopeBtn")
+        .addEventListener("click", () => {
+          document.getElementById("envelopeScreen").classList.add("opened");
+          document.getElementById("mainCard").classList.add("card-visible");
+          document.getElementById("actionButtons").classList.remove("hidden");
+          confetti({
+            particleCount: 90,
+            spread: 75,
+            origin: { y: 0.55 },
+            colors: ["#D4AF37", "#F5EED6", "#10B981", "#FFFFFF"],
+          });
+        });
+
+      // Countdown
+      function updateCountdown() {
+        const diff = d.getTime() - Date.now();
+        if (diff <= 0) return;
+        document.getElementById("cdDays").textContent = String(
+          Math.floor(diff / 86400000),
+        ).padStart(2, "0");
+        document.getElementById("cdHours").textContent = String(
+          Math.floor((diff / 3600000) % 24),
+        ).padStart(2, "0");
+        document.getElementById("cdMins").textContent = String(
+          Math.floor((diff / 60000) % 60),
+        ).padStart(2, "0");
+        document.getElementById("cdSecs").textContent = String(
+          Math.floor((diff / 1000) % 60),
+        ).padStart(2, "0");
+      }
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+
+      // Download card as PNG (with QR Code)
+      document
+        .getElementById("downloadBtn")
+        .addEventListener("click", async () => {
+          const card = document.getElementById("mainCard");
+          const canvas = await html2canvas(card, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: "#042119",
+          });
+          const link = document.createElement("a");
+          link.download = `invitation-${guestName.replace(/\s+/g, "_")}.png`;
+          link.href = canvas.toDataURL("image/png");
+          link.click();
+        });
+
+      // RSVP -> server.js
+      async function sendRsvp(status) {
+        const fb = document.getElementById("rsvpFeedback");
+        fb.textContent = "Envoi en cours...";
+        try {
+          const res = await fetch("/api/rsvp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              phone: guestPhone,
+              name: guestName,
+              status,
+            }),
+          });
+          if (res.ok) {
+            fb.textContent =
+              status === "Confirmé"
+                ? "Merci ! Votre présence est confirmée ✅"
+                : "Merci pour votre réponse 🙏";
+            if (status === "Confirmé")
+              confetti({
+                particleCount: 50,
+                spread: 60,
+                colors: ["#D4AF37", "#FFFFFF"],
+              });
+          } else {
+            fb.textContent = "Erreur lors de l'envoi.";
+          }
+        } catch {
+          fb.textContent = "Serveur hors ligne.";
+        }
+      }
+      document
+        .getElementById("rsvpYesBtn")
+        .addEventListener("click", () => sendRsvp("Confirmé"));
+      document
+        .getElementById("rsvpNoBtn")
+        .addEventListener("click", () => sendRsvp("Décliné"));
+    </script>
+  </body>
+</html>

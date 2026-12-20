@@ -1,0 +1,1387 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khotoba Invite Studio — Invitations de Fiançailles Marocaines</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700&family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- html2canvas for PNG Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', "sans-serif"],
+              serif: ['"Playfair Display"', "serif"],
+              script: ['"Great Vibes"', "cursive"],
+              amiri: ['"Amiri"', "serif"],
+              cairo: ['"Cairo"', "sans-serif"],
+            },
+            colors: {
+              cream: "#FAF7F2",
+              gold: {
+                50: "#FBF8EF",
+                100: "#F5EED6",
+                200: "#EBDAA7",
+                400: "#D4AF37",
+                500: "#C59B27",
+                600: "#A67C18",
+                700: "#835F12",
+              },
+            },
+          },
+        },
+      };
+    </script>
+
+    <style>
+      body {
+        background-color: #faf7f2;
+        color: #2c241e;
+        font-family: "Plus Jakarta Sans", sans-serif;
+      }
+
+      /* Subtle Moroccan Zellige-inspired SVG background patterns per theme */
+      .theme-emerald {
+        background: radial-gradient(
+          circle at 20% 20%,
+          #0d4f3d 0%,
+          #063024 65%,
+          #042119 100%
+        );
+        color: #f8f1e1;
+        border-color: #d4af37;
+      }
+      .theme-ivory {
+        background: radial-gradient(
+          circle at 50% 0%,
+          #ffffff 0%,
+          #f7f1e5 70%,
+          #efe5d1 100%
+        );
+        color: #3a2e25;
+        border-color: #c5a059;
+      }
+      .theme-midnight {
+        background: radial-gradient(
+          circle at 20% 10%,
+          #1b2a4a 0%,
+          #0e172a 65%,
+          #080e1a 100%
+        );
+        color: #f1f5f9;
+        border-color: #cbd5e1;
+      }
+      .theme-terracotta {
+        background: radial-gradient(
+          circle at 80% 15%,
+          #9b4a37 0%,
+          #6d2e22 65%,
+          #4f1f16 100%
+        );
+        color: #fceee9;
+        border-color: #e8b4a0;
+      }
+
+      /* Ornamental Arch Card */
+      .invitation-card {
+        position: relative;
+        overflow: hidden;
+        transition: all 0.35s ease;
+      }
+      .invitation-inner-border {
+        position: relative;
+        z-index: 2;
+      }
+      .pattern-overlay {
+        position: absolute;
+        inset: 0;
+        opacity: 0.08;
+        background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='%23D4AF37' stroke-width='1'%3E%3Cpath d='M30 0L60 30L30 60L0 30z'/%3E%3Cpath d='M30 8L52 30L30 52L8 30z'/%3E%3Ccircle cx='30' cy='30' r='6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* Custom Scrollbar */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1ebe0;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #d4b978;
+        border-radius: 9999px;
+      }
+
+      /* Toast animation */
+      @keyframes slideUpFade {
+        from {
+          opacity: 0;
+          transform: translate(-50%, 16px);
+        }
+        to {
+          opacity: 1;
+          transform: translate(-50%, 0);
+        }
+      }
+      .toast-enter {
+        animation: slideUpFade 0.25s ease-out forwards;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen antialiased">
+    <!-- Top Navigation Header -->
+    <header
+      class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-amber-200/60 shadow-sm"
+    >
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-900 to-emerald-700 flex items-center justify-center shadow-md border border-amber-400/50"
+          >
+            <i data-lucide="sparkles" class="w-5 h-5 text-amber-300"></i>
+          </div>
+          <div>
+            <h1
+              class="font-serif font-bold text-lg sm:text-xl text-stone-900 leading-tight"
+            >
+              Khotoba Invite Studio
+            </h1>
+            <p class="text-[11px] sm:text-xs text-stone-500 font-medium">
+              Créateur d'invitations de fiançailles marocaines
+            </p>
+          </div>
+        </div>
+
+        <!-- Language Toggle for Card -->
+        <div
+          class="flex items-center gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200"
+        >
+          <button
+            data-lang="fr"
+            class="lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+          >
+            Français
+          </button>
+          <button
+            data-lang="ar"
+            class="lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold font-cairo transition-all"
+          >
+            العربية
+          </button>
+          <button
+            data-lang="darija"
+            class="lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+          >
+            Darija
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main
+      class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10"
+    >
+      <!-- Top Grid: Customizer Form (Left) & Live Preview (Right) -->
+      <section
+        class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
+      >
+        <!-- Left Panel: Invitation Customizer -->
+        <div
+          class="lg:col-span-6 bg-white rounded-3xl shadow-sm border border-amber-200/60 p-5 sm:p-7 space-y-6"
+        >
+          <div
+            class="flex items-center justify-between border-b border-stone-100 pb-4"
+          >
+            <div>
+              <h2 class="text-lg font-serif font-bold text-stone-900">
+                Personnaliser l'invitation
+              </h2>
+              <p class="text-xs text-stone-500 mt-0.5">
+                Toutes vos modifications sont enregistrées automatiquement.
+              </p>
+            </div>
+            <button
+              id="resetDemoBtn"
+              class="text-xs font-medium text-stone-500 hover:text-amber-700 flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-amber-50 transition"
+            >
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              Réinitialiser
+            </button>
+          </div>
+
+          <!-- Theme Selector -->
+          <div class="space-y-2.5">
+            <label
+              class="text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5"
+            >
+              <i data-lucide="palette" class="w-3.5 h-3.5 text-amber-600"></i>
+              Thème Royal Marocain
+            </label>
+            <div
+              class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
+              id="themeSelector"
+            >
+              <button
+                data-theme="emerald"
+                class="theme-btn group p-2.5 rounded-2xl border-2 text-left transition-all"
+              >
+                <div
+                  class="h-8 rounded-lg bg-gradient-to-br from-emerald-900 to-emerald-700 border border-amber-400/70 mb-1.5"
+                ></div>
+                <p class="text-[11px] font-bold text-stone-800 truncate">
+                  Royal Emerald
+                </p>
+                <p class="text-[10px] text-stone-500">Or & Émeraude</p>
+              </button>
+              <button
+                data-theme="ivory"
+                class="theme-btn group p-2.5 rounded-2xl border-2 text-left transition-all"
+              >
+                <div
+                  class="h-8 rounded-lg bg-gradient-to-br from-white to-amber-100 border border-amber-500/60 mb-1.5"
+                ></div>
+                <p class="text-[11px] font-bold text-stone-800 truncate">
+                  Warm Ivory
+                </p>
+                <p class="text-[10px] text-stone-500">Ivoire & Champagne</p>
+              </button>
+              <button
+                data-theme="midnight"
+                class="theme-btn group p-2.5 rounded-2xl border-2 text-left transition-all"
+              >
+                <div
+                  class="h-8 rounded-lg bg-gradient-to-br from-slate-900 to-blue-900 border border-slate-300/70 mb-1.5"
+                ></div>
+                <p class="text-[11px] font-bold text-stone-800 truncate">
+                  Midnight Blue
+                </p>
+                <p class="text-[10px] text-stone-500">Nuit & Argent</p>
+              </button>
+              <button
+                data-theme="terracotta"
+                class="theme-btn group p-2.5 rounded-2xl border-2 text-left transition-all"
+              >
+                <div
+                  class="h-8 rounded-lg bg-gradient-to-br from-[#8c3b2b] to-[#5e2419] border border-[#e8b4a0] mb-1.5"
+                ></div>
+                <p class="text-[11px] font-bold text-stone-800 truncate">
+                  Terracotta
+                </p>
+                <p class="text-[10px] text-stone-500">Ocre & Rose Gold</p>
+              </button>
+            </div>
+          </div>
+
+          <!-- Names Inputs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label
+                for="brideName"
+                class="text-xs font-semibold text-stone-700"
+                >La Mariée (L3roussa / العروسة)</label
+              >
+              <input
+                id="brideName"
+                type="text"
+                placeholder="Ex: Salma Benjelloun"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition"
+              />
+            </div>
+            <div class="space-y-1.5">
+              <label
+                for="groomName"
+                class="text-xs font-semibold text-stone-700"
+                >Le Marié (L3ris / العريس)</label
+              >
+              <input
+                id="groomName"
+                type="text"
+                placeholder="Ex: Youssef El Amrani"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition"
+              />
+            </div>
+          </div>
+
+          <!-- Parents / Families -->
+          <div class="space-y-1.5">
+            <label for="families" class="text-xs font-semibold text-stone-700"
+              >Familles / Parents (Optionnel)</label
+            >
+            <input
+              id="families"
+              type="text"
+              placeholder="Ex: Familles Benjelloun & El Amrani"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition"
+            />
+          </div>
+
+          <!-- Date & Time -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label
+                for="eventDate"
+                class="text-xs font-semibold text-stone-700"
+                >Date de la cérémonie</label
+              >
+              <input
+                id="eventDate"
+                type="date"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition"
+              />
+            </div>
+            <div class="space-y-1.5">
+              <label
+                for="eventTime"
+                class="text-xs font-semibold text-stone-700"
+                >Heure</label
+              >
+              <input
+                id="eventTime"
+                type="time"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition"
+              />
+            </div>
+          </div>
+
+          <!-- Venue & Maps Link -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label for="venue" class="text-xs font-semibold text-stone-700"
+                >Lieu / Adresse</label
+              >
+              <input
+                id="venue"
+                type="text"
+                placeholder="Ex: Villa Les Oliviers, Tanger"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition"
+              />
+            </div>
+            <div class="space-y-1.5">
+              <label for="mapsLink" class="text-xs font-semibold text-stone-700"
+                >Lien Google Maps (Optionnel)</label
+              >
+              <input
+                id="mapsLink"
+                type="url"
+                placeholder="https://maps.google.com/..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition"
+              />
+            </div>
+          </div>
+
+          <!-- Custom Message & Presets -->
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label
+                for="customMessage"
+                class="text-xs font-semibold text-stone-700"
+                >Message / Douaa</label
+              >
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-preset="fr"
+                  class="preset-btn text-[11px] font-medium px-2 py-1 rounded-md bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition"
+                >
+                  Preset FR
+                </button>
+                <button
+                  type="button"
+                  data-preset="ar"
+                  class="preset-btn text-[11px] font-medium px-2 py-1 rounded-md bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition font-cairo"
+                >
+                  نموذج عربي
+                </button>
+                <button
+                  type="button"
+                  data-preset="darija"
+                  class="preset-btn text-[11px] font-medium px-2 py-1 rounded-md bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition"
+                >
+                  Darija
+                </button>
+              </div>
+            </div>
+            <textarea
+              id="customMessage"
+              rows="3"
+              placeholder="Écrivez votre message d'invitation..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition resize-none"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Right Panel: Live Invitation Card Preview -->
+        <div class="lg:col-span-6 lg:sticky lg:top-24 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span
+                class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
+              ></span>
+              <h2
+                class="text-sm font-bold uppercase tracking-wider text-stone-600"
+              >
+                Aperçu en direct
+              </h2>
+            </div>
+            <div
+              id="previewGuestBadge"
+              class="hidden items-center gap-1.5 text-xs bg-amber-100 text-amber-900 px-3 py-1 rounded-full font-medium border border-amber-300"
+            >
+              <i data-lucide="user" class="w-3.5 h-3.5"></i>
+              <span id="previewGuestBadgeText"></span>
+              <button
+                id="clearPreviewGuestBtn"
+                class="ml-1 hover:text-red-700"
+                title="Retirer le nom"
+              >
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- The Printable/Downloadable Card -->
+          <div
+            class="p-2 sm:p-3 bg-white rounded-[2rem] shadow-xl border border-stone-200/80"
+          >
+            <div
+              id="invitationCard"
+              class="invitation-card theme-emerald rounded-[1.5rem] border-[3px] p-5 sm:p-8 shadow-inner"
+            >
+              <div class="pattern-overlay"></div>
+
+              <!-- Inner Decorative Arch Border -->
+              <div
+                id="cardInnerBorder"
+                class="invitation-inner-border rounded-t-[8rem] rounded-b-2xl border border-current/35 px-5 py-8 sm:px-8 sm:py-10 text-center flex flex-col items-center justify-between min-h-[510px]"
+              >
+                <!-- Top Ornamental Crest SVG -->
+                <div class="space-y-3 w-full">
+                  <svg
+                    class="w-16 h-8 mx-auto opacity-85"
+                    viewBox="0 0 100 40"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  >
+                    <path d="M10 30 Q30 30 50 6 Q70 30 90 30" />
+                    <path d="M25 32 Q50 18 75 32" opacity="0.6" />
+                    <circle cx="50" cy="6" r="2.5" fill="currentColor" />
+                    <circle cx="10" cy="30" r="2" fill="currentColor" />
+                    <circle cx="90" cy="30" r="2" fill="currentColor" />
+                  </svg>
+
+                  <p
+                    id="cardBismillah"
+                    class="font-amiri text-base sm:text-lg tracking-wide opacity-90"
+                  >
+                    بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                  </p>
+
+                  <p
+                    id="cardHeading"
+                    class="text-[11px] sm:text-xs uppercase tracking-[0.28em] font-semibold opacity-80"
+                  >
+                    Invitation aux Fiançailles
+                  </p>
+                </div>
+
+                <!-- Families & Names -->
+                <div class="my-5 space-y-2 w-full">
+                  <p
+                    id="cardFamilies"
+                    class="text-xs sm:text-sm opacity-80 font-medium"
+                  ></p>
+
+                  <div class="py-2">
+                    <h3
+                      id="cardBride"
+                      class="font-script text-4xl sm:text-5xl leading-tight"
+                    >
+                      Salma Benjelloun
+                    </h3>
+                    <div
+                      class="flex items-center justify-center gap-3 my-1 opacity-75"
+                    >
+                      <span class="h-px w-10 bg-current"></span>
+                      <span id="cardAmpersand" class="font-serif italic text-xl"
+                        >&amp;</span
+                      >
+                      <span class="h-px w-10 bg-current"></span>
+                    </div>
+                    <h3
+                      id="cardGroom"
+                      class="font-script text-4xl sm:text-5xl leading-tight"
+                    >
+                      Youssef El Amrani
+                    </h3>
+                  </div>
+
+                  <!-- Personalized Guest Name on Card -->
+                  <div id="cardGuestWrapper" class="hidden pt-2">
+                    <div
+                      class="inline-block px-4 py-1.5 rounded-full border border-current/40 bg-current/10 text-xs sm:text-sm font-medium"
+                    >
+                      <span id="cardGuestLabel">Spécialement pour :</span>
+                      <span id="cardGuestName" class="font-bold ml-1"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Custom Message -->
+                <p
+                  id="cardMessage"
+                  class="text-xs sm:text-sm max-w-md mx-auto leading-relaxed opacity-90 whitespace-pre-line"
+                >
+                  C'est avec une immense joie que nous vous convions à partager
+                  ce moment précieux et à célébrer notre Khotoba entourés de nos
+                  proches.
+                </p>
+
+                <!-- Date, Time & Venue Highlight -->
+                <div
+                  class="mt-6 pt-5 border-t border-current/25 w-full max-w-sm space-y-2.5"
+                >
+                  <div
+                    class="flex items-center justify-center gap-3 text-xs sm:text-sm font-semibold"
+                  >
+                    <span
+                      id="cardDate"
+                      class="px-3 py-1 rounded-lg bg-current/10 border border-current/20"
+                      >Samedi 26 Déc. 2026</span
+                    >
+                    <span
+                      id="cardTime"
+                      class="px-3 py-1 rounded-lg bg-current/10 border border-current/20"
+                      >19:00</span
+                    >
+                  </div>
+                  <p
+                    id="cardVenue"
+                    class="text-xs sm:text-sm opacity-90 font-medium flex items-center justify-center gap-1.5"
+                  >
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Villa Les Oliviers, Tanger</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Export Action Buttons -->
+          <div class="grid grid-cols-2 gap-3">
+            <button
+              id="downloadPngBtn"
+              class="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-900 to-emerald-800 hover:from-emerald-800 hover:to-emerald-700 text-amber-50 text-sm font-semibold shadow-md transition active:scale-[0.98]"
+            >
+              <i data-lucide="download" class="w-4 h-4 text-amber-300"></i>
+              Télécharger PNG
+            </button>
+            <button
+              id="copyTextBtn"
+              class="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white hover:bg-amber-50 text-stone-800 border border-amber-300 text-sm font-semibold shadow-sm transition active:scale-[0.98]"
+            >
+              <i data-lucide="copy" class="w-4 h-4 text-amber-600"></i>
+              Copier le texte
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Section: Guest List Manager & One-Click Sending -->
+      <section
+        class="bg-white rounded-3xl shadow-sm border border-amber-200/60 p-5 sm:p-7 space-y-6"
+      >
+        <!-- Header & Stats -->
+        <div
+          class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-stone-100 pb-5"
+        >
+          <div>
+            <h2 class="text-xl font-serif font-bold text-stone-900">
+              Liste des Invités & Envoi Rapide
+            </h2>
+            <p class="text-xs text-stone-500 mt-0.5">
+              Ajoutez vos invités et envoyez une invitation personnalisée via
+              WhatsApp ou Email en un clic.
+            </p>
+          </div>
+
+          <!-- Stats Pills -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div
+              class="px-3.5 py-2 rounded-2xl bg-stone-50 border border-stone-200 text-center"
+            >
+              <p class="text-[10px] font-bold uppercase text-stone-500">
+                Total
+              </p>
+              <p
+                id="statTotal"
+                class="text-lg font-bold text-stone-900 leading-tight"
+              >
+                0
+              </p>
+            </div>
+            <div
+              class="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-center"
+            >
+              <p class="text-[10px] font-bold uppercase text-emerald-700">
+                Confirmés
+              </p>
+              <p
+                id="statConfirmed"
+                class="text-lg font-bold text-emerald-800 leading-tight"
+              >
+                0
+              </p>
+            </div>
+            <div
+              class="px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-center"
+            >
+              <p class="text-[10px] font-bold uppercase text-amber-700">
+                En attente
+              </p>
+              <p
+                id="statPending"
+                class="text-lg font-bold text-amber-800 leading-tight"
+              >
+                0
+              </p>
+            </div>
+            <div
+              class="px-3.5 py-2 rounded-2xl bg-sky-50 border border-sky-200 text-center"
+            >
+              <p class="text-[10px] font-bold uppercase text-sky-700">
+                Envoyés
+              </p>
+              <p
+                id="statSent"
+                class="text-lg font-bold text-sky-800 leading-tight"
+              >
+                0
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Guest Form + Bulk Import Toggle -->
+        <div class="space-y-4">
+          <form
+            id="addGuestForm"
+            class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-cream p-4 rounded-2xl border border-amber-200/60"
+          >
+            <div class="sm:col-span-3 space-y-1">
+              <label class="text-[11px] font-bold text-stone-600"
+                >Nom complet *</label
+              >
+              <input
+                id="guestNameInput"
+                type="text"
+                required
+                placeholder="Ex: Laila & Karim"
+                class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50"
+              />
+            </div>
+            <div class="sm:col-span-3 space-y-1">
+              <label class="text-[11px] font-bold text-stone-600"
+                >Téléphone (+212)</label
+              >
+              <input
+                id="guestPhoneInput"
+                type="tel"
+                value="+212 "
+                placeholder="+212 6..."
+                class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50"
+              />
+            </div>
+            <div class="sm:col-span-3 space-y-1">
+              <label class="text-[11px] font-bold text-stone-600"
+                >Email (Optionnel)</label
+              >
+              <input
+                id="guestEmailInput"
+                type="email"
+                placeholder="invite@email.com"
+                class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50"
+              />
+            </div>
+            <div class="sm:col-span-3 flex gap-2">
+              <button
+                type="submit"
+                class="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shadow-sm transition"
+              >
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                Ajouter
+              </button>
+              <button
+                type="button"
+                id="toggleBulkBtn"
+                title="Import rapide"
+                class="px-3 py-2.5 rounded-xl bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 text-sm font-semibold transition"
+              >
+                <i data-lucide="list-plus" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </form>
+
+          <!-- Bulk Import Panel -->
+          <div
+            id="bulkPanel"
+            class="hidden p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3"
+          >
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-semibold text-stone-700">
+                Ajout multiple (1 invité par ligne :
+                <code class="bg-white px-1.5 py-0.5 rounded border"
+                  >Nom, +212600000000, email@exemple.com</code
+                >)
+              </p>
+              <button
+                type="button"
+                id="closeBulkBtn"
+                class="text-stone-400 hover:text-stone-700"
+              >
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <textarea
+              id="bulkTextarea"
+              rows="3"
+              placeholder="Oncle Hassan, +212612345678&#10;Kenza Tazi, +212698765432, kenza@example.com"
+              class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50"
+            ></textarea>
+            <div class="flex justify-end">
+              <button
+                type="button"
+                id="importBulkBtn"
+                class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold transition"
+              >
+                Importer la liste
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Guest Table / Cards -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr
+                class="border-b border-stone-200 text-[11px] font-bold uppercase tracking-wider text-stone-500"
+              >
+                <th class="py-3 px-3">Invité</th>
+                <th class="py-3 px-3">Contact</th>
+                <th class="py-3 px-3">Statut RSVP</th>
+                <th class="py-3 px-3 text-right">Actions personnalisées</th>
+              </tr>
+            </thead>
+            <tbody id="guestListBody" class="divide-y divide-stone-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div
+      id="toast"
+      class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-stone-900 text-white text-xs sm:text-sm font-medium shadow-2xl flex items-center gap-2 border border-amber-400/30"
+    >
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400"></i>
+      <span id="toastMessage">Action effectuée</span>
+    </div>
+
+    <script>
+      // --- Default State & Presets ---
+      const PRESETS = {
+        fr: {
+          bismillah: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+          heading: "Invitation aux Fiançailles",
+          guestLabel: "Spécialement pour :",
+          message:
+            "C'est avec une immense joie que nous vous convions à partager ce moment précieux et à célébrer notre Khotoba entourés de nos familles et amis.",
+        },
+        ar: {
+          bismillah: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+          heading: "دعوة لحضور حفل الخطوبة",
+          guestLabel: "دعوة خاصة إلى:",
+          message:
+            "بكل مشاعر الفرح والسرور، نتشرف بدعوتكم لمشاركتنا فرحة خطوبتنا، راجين من الله أن يديم المودة والرحمة بيننا. حضوركم يزيد فرحتنا بهجة.",
+        },
+        darija: {
+          bismillah: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+          heading: "Mrahba bikom f lkhotoba dyalna",
+          guestLabel: "Da3wa khassa l:",
+          message:
+            "B'kol farah o soror kan3ardou 3likom bach tcharfouna f l'khotoba dyalna. L'woujoud dyalkom ghad yfarrahna bzaf, mrahba o alf mrahba!",
+        },
+      };
+
+      const DEFAULT_EVENT = {
+        lang: "fr",
+        theme: "emerald",
+        brideName: "Salma Benjelloun",
+        groomName: "Youssef El Amrani",
+        families: "Familles Benjelloun & El Amrani",
+        eventDate: "2026-12-26",
+        eventTime: "19:00",
+        venue: "Villa Les Oliviers, Tanger",
+        mapsLink: "https://maps.google.com/?q=Tangier,Morocco",
+        customMessage: PRESETS.fr.message,
+      };
+
+      const DEFAULT_GUESTS = [
+        {
+          id: "1",
+          name: "Tante Fatima & Famille",
+          phone: "+212661234567",
+          email: "fatima@example.com",
+          status: "Confirmé",
+          sent: true,
+          seen: true,
+        },
+        {
+          id: "2",
+          name: "Amine & Kenza Tazi",
+          phone: "+212662345678",
+          email: "amine.tazi@example.com",
+          status: "En attente",
+          sent: false,
+          seen: false,
+        },
+      ];
+
+      const STORAGE_KEY_EVENT = "khotoba_event_v1";
+      const STORAGE_KEY_GUESTS = "khotoba_guests_v1";
+
+      let eventData = JSON.parse(localStorage.getItem(STORAGE_KEY_EVENT)) || {
+        ...DEFAULT_EVENT,
+      };
+      let guests = JSON.parse(localStorage.getItem(STORAGE_KEY_GUESTS)) || [
+        ...DEFAULT_GUESTS,
+      ];
+      let previewGuestName = "";
+
+      const els = {
+        brideName: document.getElementById("brideName"),
+        groomName: document.getElementById("groomName"),
+        families: document.getElementById("families"),
+        eventDate: document.getElementById("eventDate"),
+        eventTime: document.getElementById("eventTime"),
+        venue: document.getElementById("venue"),
+        mapsLink: document.getElementById("mapsLink"),
+        customMessage: document.getElementById("customMessage"),
+        invitationCard: document.getElementById("invitationCard"),
+        cardInnerBorder: document.getElementById("cardInnerBorder"),
+        cardHeading: document.getElementById("cardHeading"),
+        cardFamilies: document.getElementById("cardFamilies"),
+        cardBride: document.getElementById("cardBride"),
+        cardGroom: document.getElementById("cardGroom"),
+        cardMessage: document.getElementById("cardMessage"),
+        cardDate: document.getElementById("cardDate"),
+        cardTime: document.getElementById("cardTime"),
+        cardVenue: document.getElementById("cardVenue"),
+        cardGuestWrapper: document.getElementById("cardGuestWrapper"),
+        cardGuestLabel: document.getElementById("cardGuestLabel"),
+        cardGuestName: document.getElementById("cardGuestName"),
+        previewGuestBadge: document.getElementById("previewGuestBadge"),
+        previewGuestBadgeText: document.getElementById("previewGuestBadgeText"),
+        guestListBody: document.getElementById("guestListBody"),
+        statTotal: document.getElementById("statTotal"),
+        statConfirmed: document.getElementById("statConfirmed"),
+        statPending: document.getElementById("statPending"),
+        statSent: document.getElementById("statSent"),
+      };
+
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        document.getElementById("toastMessage").textContent = msg;
+        toast.classList.remove("hidden", "toast-enter");
+        void toast.offsetWidth;
+        toast.classList.add("toast-enter");
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(
+          () => toast.classList.add("hidden"),
+          3000,
+        );
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY_EVENT, JSON.stringify(eventData));
+        localStorage.setItem(STORAGE_KEY_GUESTS, JSON.stringify(guests));
+      }
+
+      function formatDisplayDate(dateStr, lang) {
+        if (!dateStr) return "";
+        const d = new Date(dateStr + "T12:00:00");
+        const locale = lang === "ar" ? "ar-MA" : "fr-FR";
+        try {
+          return d.toLocaleDateString(locale, {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          });
+        } catch {
+          return dateStr;
+        }
+      }
+
+      function buildPlainMessage(guestName = "") {
+        const preset = PRESETS[eventData.lang] || PRESETS.fr;
+        const dateFormatted = formatDisplayDate(
+          eventData.eventDate,
+          eventData.lang,
+        );
+        const line = "━━━━━━━━━━━━━━━━━━";
+
+        const greeting = guestName
+          ? eventData.lang === "ar"
+            ? `✨ *دعوة خاصة إلى : ${guestName}*\n\n`
+            : `✨ *${preset.guestLabel} ${guestName}*\n\n`
+          : "";
+
+        const mapLine = eventData.mapsLink
+          ? eventData.lang === "ar"
+            ? `\n🗺️ *الموقع على الخريطة :*\n${eventData.mapsLink}`
+            : `\n🗺️ *Localisation (Google Maps) :*\n${eventData.mapsLink}`
+          : "";
+
+        if (eventData.lang === "ar") {
+          return (
+            `_${preset.bismillah}_\n\n` +
+            `${greeting}` +
+            `💍 *${eventData.brideName}  &  ${eventData.groomName}*\n` +
+            (eventData.families ? `_${eventData.families}_\n` : "") +
+            `${line}\n\n` +
+            `${eventData.customMessage}\n\n` +
+            `${line}\n` +
+            `📅 *التاريخ :* ${dateFormatted}\n` +
+            `⏰ *الساعة :* ${eventData.eventTime}\n` +
+            `🏛️ *المكان :* ${eventData.venue}` +
+            `${mapLine}\n` +
+            `${line}`
+          );
+        }
+
+        return (
+          `_${preset.bismillah}_\n\n` +
+          `${greeting}` +
+          `💍 *${eventData.brideName}  &  ${eventData.groomName}*\n` +
+          (eventData.families ? `_${eventData.families}_\n` : "") +
+          `${line}\n\n` +
+          `${eventData.customMessage}\n\n` +
+          `${line}\n` +
+          `📅 *Date :* ${dateFormatted}\n` +
+          `⏰ *Heure :* ${eventData.eventTime}\n` +
+          `🏛️ *Lieu :* ${eventData.venue}` +
+          `${mapLine}\n` +
+          `${line}`
+        );
+      }
+
+      function copyTextFallback(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("Message copié dans le presse-papiers !");
+        } catch {
+          showToast("Impossible de copier automatiquement.");
+        }
+        document.body.removeChild(ta);
+      }
+
+      function syncFormFromState() {
+        els.brideName.value = eventData.brideName;
+        els.groomName.value = eventData.groomName;
+        els.families.value = eventData.families;
+        els.eventDate.value = eventData.eventDate;
+        els.eventTime.value = eventData.eventTime;
+        els.venue.value = eventData.venue;
+        els.mapsLink.value = eventData.mapsLink;
+        els.customMessage.value = eventData.customMessage;
+      }
+
+      function renderCard() {
+        const preset = PRESETS[eventData.lang] || PRESETS.fr;
+
+        els.invitationCard.className = `invitation-card theme-${eventData.theme} rounded-[1.5rem] border-[3px] p-5 sm:p-8 shadow-inner`;
+        document.querySelectorAll(".theme-btn").forEach((btn) => {
+          const active = btn.dataset.theme === eventData.theme;
+          btn.classList.toggle("border-amber-500", active);
+          btn.classList.toggle("bg-amber-50/50", active);
+          btn.classList.toggle("border-stone-200", !active);
+        });
+
+        document.querySelectorAll(".lang-btn").forEach((btn) => {
+          const active = btn.dataset.lang === eventData.lang;
+          btn.classList.toggle("bg-white", active);
+          btn.classList.toggle("shadow-sm", active);
+          btn.classList.toggle("text-stone-900", active);
+          btn.classList.toggle("text-stone-500", !active);
+        });
+
+        els.cardInnerBorder.dir = eventData.lang === "ar" ? "rtl" : "ltr";
+        els.cardHeading.textContent = preset.heading;
+        els.cardFamilies.textContent = eventData.families;
+        els.cardBride.textContent = eventData.brideName || "—";
+        els.cardGroom.textContent = eventData.groomName || "—";
+        els.cardMessage.textContent = eventData.customMessage;
+        els.cardDate.textContent = formatDisplayDate(
+          eventData.eventDate,
+          eventData.lang,
+        );
+        els.cardTime.textContent = eventData.eventTime;
+        els.cardVenue.querySelector("span").textContent = eventData.venue;
+        els.cardGuestLabel.textContent = preset.guestLabel;
+
+        if (previewGuestName) {
+          els.cardGuestWrapper.classList.remove("hidden");
+          els.cardGuestName.textContent = previewGuestName;
+          els.previewGuestBadge.classList.remove("hidden");
+          els.previewGuestBadge.classList.add("flex");
+          els.previewGuestBadgeText.textContent = previewGuestName;
+        } else {
+          els.cardGuestWrapper.classList.add("hidden");
+          els.previewGuestBadge.classList.add("hidden");
+          els.previewGuestBadge.classList.remove("flex");
+        }
+      }
+
+      function renderGuests() {
+        els.guestListBody.innerHTML = "";
+        guests.forEach((guest) => {
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-amber-50/30 transition";
+          tr.innerHTML = `
+            <td class="py-3 px-3 font-semibold text-stone-800">${guest.name}</td>
+            <td class="py-3 px-3 text-xs text-stone-600">
+              <div>${guest.phone || "—"}</div>
+              ${guest.email ? `<div class="text-stone-400">${guest.email}</div>` : ""}
+            </td>
+            <td class="py-3 px-3">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <select data-id="${guest.id}" class="status-select text-xs font-medium px-2.5 py-1 rounded-lg border border-stone-200 bg-white">
+                  <option value="En attente" ${guest.status === "En attente" ? "selected" : ""}>En attente</option>
+                  <option value="Confirmé" ${guest.status === "Confirmé" ? "selected" : ""}>Confirmé</option>
+                  <option value="Décliné" ${guest.status === "Décliné" ? "selected" : ""}>Décliné</option>
+                </select>
+                ${
+                  guest.seen
+                    ? '<span class="text-[10px] font-bold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200">Vu ✓✓</span>'
+                    : guest.sent
+                      ? '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Envoyé ✓</span>'
+                      : ""
+                }
+              </div>
+            </td>
+            <td class="py-3 px-3 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="sendWhatsAppAPI('${guest.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1 transition" title="Envoyer image + message via WhatsApp">
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                  WhatsApp
+                </button>
+                <button onclick="previewForGuest('${guest.id}')" class="p-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 transition" title="Prévisualiser sur la carte">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="deleteGuest('${guest.id}')" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 transition" title="Supprimer">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </td>
+          `;
+          els.guestListBody.appendChild(tr);
+        });
+
+        els.statTotal.textContent = guests.length;
+        els.statConfirmed.textContent = guests.filter(
+          (g) => g.status === "Confirmé",
+        ).length;
+        els.statPending.textContent = guests.filter(
+          (g) => g.status === "En attente",
+        ).length;
+        els.statSent.textContent = guests.filter((g) => g.sent).length;
+
+        document.querySelectorAll(".status-select").forEach((sel) => {
+          sel.addEventListener("change", (e) => {
+            const g = guests.find((x) => x.id === e.target.dataset.id);
+            if (g) {
+              g.status = e.target.value;
+              saveState();
+              renderGuests();
+            }
+          });
+        });
+
+        lucide.createIcons();
+      }
+
+      // --- Envoi Image + Message via server.js ---
+      async function sendWhatsAppAPI(guestId) {
+        const guest = guests.find((g) => g.id === guestId);
+        if (!guest || !guest.phone) {
+          showToast("⚠️ Nemra dyal téléphone naqsa!");
+          return;
+        }
+
+        const params = new URLSearchParams({
+          guest: guest.name,
+          phone: guest.phone.replace(/[^0-9]/g, ""),
+          bride: eventData.brideName,
+          groom: eventData.groomName,
+          families: eventData.families,
+          date: eventData.eventDate,
+          time: eventData.eventTime,
+          venue: eventData.venue,
+          maps: eventData.mapsLink,
+          msg: eventData.customMessage,
+        });
+
+        const inviteLink = `${window.location.origin}/invite.html?${params.toString()}`;
+        showToast(`⏳ Kan-sift l'lien l ${guest.name}...`);
+
+        try {
+          const res = await fetch("/api/send-invite", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              phone: guest.phone,
+              guestName: guest.name,
+              brideName: eventData.brideName,
+              groomName: eventData.groomName,
+              inviteLink,
+            }),
+          });
+
+          const data = await res.json();
+          if (data.success) {
+            guest.sent = true;
+            saveState();
+            renderGuests();
+            showToast(`✅ L'lien t-sift l ${guest.name} b najah!`);
+          } else {
+            showToast(`❌ Mochkil: ${data.error}`);
+          }
+        } catch (err) {
+          console.error(err);
+          showToast("❌ Erreur de connexion m3a server.js");
+        }
+      }
+
+      // --- Auto-tracking (Vu + Confirmé / Décliné) kol 3 secondes ---
+      async function syncTrackingFromServer() {
+        try {
+          const res = await fetch("/api/status");
+          const tracking = await res.json();
+          let changed = false;
+
+          guests.forEach((g) => {
+            const clean = (g.phone || "").replace(/[^0-9]/g, "");
+            const t = tracking[clean];
+            if (!t) return;
+
+            if (t.seen && !g.seen) {
+              g.seen = true;
+              changed = true;
+            }
+            if (
+              t.status &&
+              t.status !== "En attente" &&
+              g.status !== t.status
+            ) {
+              g.status = t.status;
+              changed = true;
+              showToast(`📩 ${g.name} : ${t.status}`);
+            }
+          });
+
+          if (changed) {
+            saveState();
+            renderGuests();
+          }
+        } catch (e) {
+          // Server offline
+        }
+      }
+
+      function previewForGuest(guestId) {
+        const guest = guests.find((g) => g.id === guestId);
+        if (!guest) return;
+        previewGuestName = guest.name;
+        renderCard();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function deleteGuest(guestId) {
+        guests = guests.filter((g) => g.id !== guestId);
+        saveState();
+        renderGuests();
+      }
+
+      // --- Event Listeners ---
+      [
+        "brideName",
+        "groomName",
+        "families",
+        "eventDate",
+        "eventTime",
+        "venue",
+        "mapsLink",
+        "customMessage",
+      ].forEach((key) => {
+        els[key].addEventListener("input", (e) => {
+          eventData[key] = e.target.value;
+          saveState();
+          renderCard();
+        });
+      });
+
+      document.querySelectorAll(".theme-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          eventData.theme = btn.dataset.theme;
+          saveState();
+          renderCard();
+        });
+      });
+
+      document.querySelectorAll(".lang-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          eventData.lang = btn.dataset.lang;
+          saveState();
+          renderCard();
+        });
+      });
+
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const lang = btn.dataset.preset;
+          eventData.customMessage = PRESETS[lang].message;
+          els.customMessage.value = eventData.customMessage;
+          saveState();
+          renderCard();
+        });
+      });
+
+      document
+        .getElementById("clearPreviewGuestBtn")
+        .addEventListener("click", () => {
+          previewGuestName = "";
+          renderCard();
+        });
+
+      document
+        .getElementById("downloadPngBtn")
+        .addEventListener("click", async () => {
+          const canvas = await html2canvas(els.invitationCard, {
+            scale: 2,
+            useCORS: true,
+          });
+          const link = document.createElement("a");
+          link.download = `khotoba-${eventData.brideName}-${eventData.groomName}.png`;
+          link.href = canvas.toDataURL("image/png");
+          link.click();
+          showToast("Carte téléchargée en PNG !");
+        });
+
+      document.getElementById("copyTextBtn").addEventListener("click", () => {
+        copyTextFallback(buildPlainMessage(previewGuestName));
+      });
+
+      document
+        .getElementById("addGuestForm")
+        .addEventListener("submit", (e) => {
+          e.preventDefault();
+          const name = document.getElementById("guestNameInput").value.trim();
+          const phone = document.getElementById("guestPhoneInput").value.trim();
+          const email = document.getElementById("guestEmailInput").value.trim();
+          if (!name) return;
+          guests.unshift({
+            id: Date.now().toString(),
+            name,
+            phone,
+            email,
+            status: "En attente",
+            sent: false,
+            seen: false,
+          });
+          saveState();
+          renderGuests();
+          e.target.reset();
+          document.getElementById("guestPhoneInput").value = "+212 ";
+          showToast("Invité ajouté !");
+        });
+
+      document.getElementById("toggleBulkBtn").addEventListener("click", () => {
+        document.getElementById("bulkPanel").classList.toggle("hidden");
+      });
+      document.getElementById("closeBulkBtn").addEventListener("click", () => {
+        document.getElementById("bulkPanel").classList.add("hidden");
+      });
+      document.getElementById("importBulkBtn").addEventListener("click", () => {
+        const lines = document
+          .getElementById("bulkTextarea")
+          .value.split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean);
+        lines.forEach((line) => {
+          const [name, phone = "", email = ""] = line
+            .split(",")
+            .map((s) => s.trim());
+          if (name)
+            guests.unshift({
+              id: Date.now().toString() + Math.random(),
+              name,
+              phone,
+              email,
+              status: "En attente",
+              sent: false,
+              seen: false,
+            });
+        });
+        saveState();
+        renderGuests();
+        document.getElementById("bulkTextarea").value = "";
+        document.getElementById("bulkPanel").classList.add("hidden");
+        showToast(`${lines.length} invité(s) importé(s) !`);
+      });
+
+      document.getElementById("resetDemoBtn").addEventListener("click", () => {
+        eventData = { ...DEFAULT_EVENT };
+        saveState();
+        syncFormFromState();
+        renderCard();
+        showToast("Formulaire réinitialisé.");
+      });
+
+      // Init
+      syncFormFromState();
+      renderCard();
+      renderGuests();
+      setInterval(syncTrackingFromServer, 3000);
+    </script>
+  </body>
+</html>
