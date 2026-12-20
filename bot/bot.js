@@ -191,12 +191,12 @@ async function processQueue() {
           "sendMessage",
         );
         await sb.from("guests").update({
-          send_requested: false, sent: true, sent_at: new Date().toISOString(), wa_message_id: sent.id._serialized,
+          send_requested: false, sent: true, sent_at: new Date().toISOString(), wa_message_id: sent.id._serialized, wa_error: null,
         }).eq("id", guest.id);
         console.log(`✅ T-siftat l ${guest.name} (${phone})`);
       } catch (e) {
         console.error(`❌ ${guest.name}: ${e.message}`);
-        await sb.from("guests").update({ send_requested: false }).eq("id", guest.id);
+        await sb.from("guests").update({ send_requested: false, wa_error: e.message }).eq("id", guest.id);
       }
       await new Promise((r) => setTimeout(r, 4000 + Math.random() * 3000)); // bchwiya bach ma ytblokach l compte
     }
