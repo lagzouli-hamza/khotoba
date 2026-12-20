@@ -1,0 +1,173 @@
+// Khotoba — bot WhatsApp local (scan QR), relié au site via Supabase.
+// 1) cp .env.example .env  (mettre email + mot de passe du site)
+// 2) npm install
+// 3) npm start  -> scanner le QR (terminal ou dashboard) avec WhatsApp du client
+require("dotenv").config();
+const { createClient } = require("@supabase/supabase-js");
+const { Client, LocalAuth } = require("whatsapp-web.js");
+const qrcode = require("qrcode-terminal");
+
+const SUPABASE_URL = "https://einzgptjngiuioszpqxq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_A_KwRRAUoa51T2MR3z1QKw_64Y1rPhV";
+const SITE_URL = (process.env.SITE_URL || "https://khotoba-invite.vercel.app").replace(/\/$/, "");
+
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+let owner = null;
+let ready = false;
+let state = "starting";
+let lastQr = null;
+let sending = false;
+
+async function heartbeat(extra = {}) {
+  if (!owner) return;
+  const { error } = await sb.from("wa_bot").upsert({
+    owner,
+    state,
+    qr: state === "qr" ? lastQr : null,
+    last_seen: new Date().toISOString(),
+    ...extra,
+  });
+  if (error) console.error("heartbeat:", error.message);
+}
+
+function cleanPhone(p) {
+  return String(p || "").replace(/[^0-9]/g, "");
+}
+
+function buildText(guest, ev) {
+  const link = `${SITE_URL}/invite.html?id=${guest.id}`;
+  return (
+    `✨ *Invitation Personnelle — Khotoba*\n\n` +
+    `Salam *${guest.name}*,\n\n` +
+    `Vous avez reçu une invitation spéciale de la part de *${ev.brideName || ""} & ${ev.groomName || ""}* 💍\n\n` +
+    `👇 *Cliquez sur ce lien pour ouvrir votre invitation, récupérer votre QR Code et confirmer votre présence :*\n` +
+    link +
+    `\n\n✅ Répondez *1* pour confirmer votre présence, ou *2* si vous ne pouvez pas venir.`
+  );
+}
+
+const client = new Client({
+  authStrategy: new LocalAuth(),
+  puppeteer: { headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] },
+});
+
+client.on("qr", (qr) => {
+  state = "qr";
+  lastQr = qr;
+  console.log("\n--- SCANNI HAD L QR B WHATSAPP (Appareils connectés) ---");
+  qrcode.generate(qr, { small: true });
+  console.log("(L QR kayban ta f dashboard d site, bouton WhatsApp lfo9)\n");
+  heartbeat();
+});
+
+client.on("ready", async () => {
+  ready = true;
+  state = "authorized";
+  lastQr = null;
+  const me = client.info?.wid?.user || null;
+  console.log(`✅ WhatsApp m-connecté (${me}) — l bot wajed bach y-sift!`);
+  await heartbeat({ phone: me });
+});
+
+client.on("disconnected", (r) => {
+  ready = false;
+  state = "offline";
+  console.log("⚠️ WhatsApp t-déconnecta:", r);
+  heartbeat();
+});
+
+// Vu (ticks zr9in): ack 3 = lu
+client.on("message_ack", async (msg, ack) => {
+  if (ack < 2) return;
+  const id = msg.id?._serialized;
+  const patch = ack >= 3 ? { seen: true, seen_at: new Date().toISOString() } : {};
+  if (!Object.keys(patch).length) return;
+  const { data } = await sb.from("guests").update(patch).eq("wa_message_id", id).eq("seen", false).select("name");
+  if (data?.length) console.log(`👀 ${data[0].name} chaf l message (Vu)`);
+});
+
+// Jawab b 1 / 2
+client.on("message", async (msg) => {
+  try {
+    if (!msg.from.endsWith("@c.us")) return;
+    const contact = await msg.getContact();
+    const phone = cleanPhone(contact.number || msg.from);
+    const t = (msg.body || "").trim().toLowerCase();
+    let status = null;
+    if (t === "1" || t.startsWith("oui") || t.includes("nji") || t.includes("confirm") || ["ah", "iyeh", "yes", "ok"].includes(t)) status = "Confirmé";
+    else if (t === "2" || t.startsWith("non") || t.includes("désolé") || t.includes("desole") || ["la", "no"].includes(t)) status = "Décliné";
+    if (!status) return;
+
+    const { data: rows } = await sb.from("guests").select("id, name, phone").eq("sent", true);
+    const g = (rows || []).filter((r) => cleanPhone(r.phone) === phone);
+    if (!g.length) return;
+    await sb.from("guests").update({
+      status, seen: true, seen_at: new Date().toISOString(), responded_at: new Date().toISOString(),
+    }).in("id", g.map((x) => x.id));
+    console.log(`📩 ${g[0].name}: ${status}`);
+    await msg.reply(status === "Confirmé"
+      ? "Barak Allahou fikom! T-sjel l'7oudour dyalkom ✅ Mrahba bikom!"
+      : "Machi mochkil, choukran 3la l'jawab dyalkom 🙏");
+  } catch (e) {
+    console.error("message:", e.message);
+  }
+});
+
+// Kol 3 secondes: n9lbo 3la invités li tclicka 3lihom WhatsApp f site
+async function processQueue() {
+  if (!ready || sending) return;
+  sending = true;
+  try {
+    const { data: queue, error } = await sb
+      .from("guests")
+      .select("id, name, phone, events(data)")
+      .eq("send_requested", true)
+      .order("created_at", { ascending: true })
+      .limit(5);
+    if (error) throw error;
+    for (const guest of queue || []) {
+      const phone = cleanPhone(guest.phone);
+      try {
+        if (phone.length < 9) throw new Error("numéro invalide");
+        const numberId = await client.getNumberId(phone);
+        if (!numberId) throw new Error("had nemra ma 3ndhach WhatsApp");
+        const sent = await client.sendMessage(numberId._serialized, buildText(guest, guest.events?.data || {}));
+        await sb.from("guests").update({
+          send_requested: false, sent: true, sent_at: new Date().toISOString(), wa_message_id: sent.id._serialized,
+        }).eq("id", guest.id);
+        console.log(`✅ T-siftat l ${guest.name} (${phone})`);
+      } catch (e) {
+        console.error(`❌ ${guest.name}: ${e.message}`);
+        await sb.from("guests").update({ send_requested: false }).eq("id", guest.id);
+      }
+      await new Promise((r) => setTimeout(r, 4000 + Math.random() * 3000)); // bchwiya bach ma ytblokach l compte
+    }
+  } catch (e) {
+    console.error("queue:", e.message);
+  } finally {
+    sending = false;
+  }
+}
+
+(async () => {
+  const { data, error } = await sb.auth.signInWithPassword({
+    email: process.env.KHOTOBA_EMAIL,
+    password: process.env.KHOTOBA_PASSWORD,
+  });
+  if (error) {
+    console.error("❌ Login Supabase ma nj7ch: chouf KHOTOBA_EMAIL / KHOTOBA_PASSWORD f .env —", error.message);
+    process.exit(1);
+  }
+  owner = data.user.id;
+  console.log(`🔐 Connecté au site: ${data.user.email}`);
+  await heartbeat();
+  client.initialize();
+  setInterval(processQueue, 3000);
+  setInterval(() => heartbeat(), 15000);
+})();
+
+process.on("SIGINT", async () => {
+  state = "offline";
+  await heartbeat();
+  process.exit(0);
+});

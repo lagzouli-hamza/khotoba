@@ -23,6 +23,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="/config.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <script>
       tailwind.config = {
@@ -150,6 +151,16 @@
     </style>
   </head>
   <body class="min-h-screen antialiased">
+    <!-- WhatsApp bot QR modal -->
+    <div id="waModal" class="hidden fixed inset-0 z-[70] bg-black/60 flex items-center justify-center p-4">
+      <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6 space-y-4 text-center">
+        <h3 class="font-serif font-bold text-lg text-stone-900">Connecter WhatsApp</h3>
+        <div id="waModalBody" class="text-sm text-stone-600 space-y-3"></div>
+        <div id="waQr" class="flex justify-center"></div>
+        <button id="waModalClose" class="w-full py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 font-semibold text-sm">Fermer</button>
+      </div>
+    </div>
+
     <!-- Auth screen -->
     <div id="authScreen" class="hidden fixed inset-0 z-[60] bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 flex items-center justify-center p-4">
       <form id="authForm" class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-7 space-y-4 border border-amber-300/60">
@@ -1123,6 +1134,7 @@
                   <option value="Confirmé" ${guest.status === "Confirmé" ? "selected" : ""}>Confirmé</option>
                   <option value="Décliné" ${guest.status === "Décliné" ? "selected" : ""}>Décliné</option>
                 </select>
+                ${guest.send_requested ? '<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">⏳ En cours</span>' : ""}
                 ${
                   guest.seen
                     ? '<span class="text-[10px] font-bold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200">Vu ✓✓</span>'
@@ -1206,6 +1218,12 @@
         const phone = (guest.phone || "").replace(/[^0-9]/g, "");
         if (phone.length < 9) {
           showToast("⚠️ Nemra dyal téléphone naqsa!");
+          return;
+        }
+        if (botOnline()) {
+          if (await updateGuest(guest.id, { send_requested: true })) {
+            showToast(`⏳ L'invitation ghadi tsift l ${guest.name} mn WhatsApp d bot...`);
+          }
           return;
         }
         if (await checkWaApi()) {
@@ -1470,30 +1488,55 @@
         const { data } = await sb.auth.getSession();
         return { Authorization: `Bearer ${data.session?.access_token || ""}` };
       }
-      async function refreshWaState() {
-        try {
-          const r = await fetch("/api/wa-connect", { headers: await authHeader() });
-          const d = await r.json();
-          const el = document.getElementById("waState");
-          if (r.status === 503) document.getElementById("waConnectBtn").classList.add("hidden");
-          else el.textContent = d.state === "authorized" ? "WhatsApp ✅" : "WhatsApp ⚠️";
-        } catch {}
-      }
-      document.getElementById("waConnectBtn").addEventListener("click", async () => {
-        const phone = prompt("Numéro WhatsApp à connecter (ex: 2126XXXXXXXX) :", "212");
-        if (!phone) return;
-        showToast("⏳ Génération du code...");
-        const r = await fetch("/api/wa-connect", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...(await authHeader()) },
-          body: JSON.stringify({ phone }),
-        });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) return showToast("❌ " + (d.error || "Erreur"));
-        alert(
-          `Code: ${d.code}\n\nWhatsApp › ⋮ › Appareils connectés › Connecter un appareil › Connecter avec un numéro de téléphone, puis entrez ce code.`,
+      // --- Local WhatsApp bot (bot/ on the PC, QR scan) ---
+      let botRow = null;
+      function botOnline() {
+        return (
+          botRow &&
+          botRow.state === "authorized" &&
+          Date.now() - new Date(botRow.last_seen).getTime() < 45000
         );
-        setTimeout(refreshWaState, 20000);
+      }
+      function renderBotState() {
+        const el = document.getElementById("waState");
+        const fresh = botRow && Date.now() - new Date(botRow.last_seen).getTime() < 45000;
+        if (botOnline()) el.textContent = "WhatsApp ✅";
+        else if (fresh && botRow.state === "qr") el.textContent = "Scanner QR";
+        else el.textContent = "Bot offline";
+        if (!document.getElementById("waModal").classList.contains("hidden")) renderWaModal();
+      }
+      function renderWaModal() {
+        const body = document.getElementById("waModalBody");
+        const qrEl = document.getElementById("waQr");
+        qrEl.innerHTML = "";
+        const fresh = botRow && Date.now() - new Date(botRow.last_seen).getTime() < 45000;
+        if (botOnline()) {
+          body.innerHTML = `✅ WhatsApp connecté${botRow.phone ? ` (<b>+${esc(botRow.phone)}</b>)` : ""}.<br/>Les invitations partent automatiquement de ce numéro.`;
+        } else if (fresh && botRow.state === "qr" && botRow.qr) {
+          body.innerHTML = "Sur le téléphone du client : WhatsApp › ⋮ › <b>Appareils connectés</b> › <b>Connecter un appareil</b>, puis scannez :";
+          new QRCode(qrEl, { text: botRow.qr, width: 220, height: 220 });
+        } else {
+          body.innerHTML = "Le bot n'est pas lancé. Sur le PC, dans le dossier <code>bot</code> :<br/><code>npm install</code> puis <code>npm start</code>.<br/>Le QR s'affichera ici automatiquement.";
+        }
+      }
+      async function loadBot() {
+        const { data } = await sb.from("wa_bot").select("*").maybeSingle();
+        botRow = data;
+        renderBotState();
+        sb.channel("bot-live")
+          .on("postgres_changes", { event: "*", schema: "public", table: "wa_bot" }, (p) => {
+            botRow = p.new && p.new.owner ? p.new : botRow;
+            renderBotState();
+          })
+          .subscribe();
+        setInterval(renderBotState, 15000);
+      }
+      document.getElementById("waConnectBtn").addEventListener("click", () => {
+        renderWaModal();
+        document.getElementById("waModal").classList.remove("hidden");
+      });
+      document.getElementById("waModalClose").addEventListener("click", () => {
+        document.getElementById("waModal").classList.add("hidden");
       });
 
       async function loadOrCreateEvent() {
@@ -1520,7 +1563,7 @@
         renderCard();
         await loadGuests();
         subscribeRealtime();
-        refreshWaState();
+        loadBot();
       }
 
       // Init
