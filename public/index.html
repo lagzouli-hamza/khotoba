@@ -1184,12 +1184,50 @@
         );
       }
 
+      // Auto-send via /api/send-invite (WhatsApp API) if configured, else open wa.me
+      let waApiConfigured = null;
+      async function checkWaApi() {
+        if (waApiConfigured !== null) return waApiConfigured;
+        try {
+          const r = await fetch("/api/send-invite");
+          waApiConfigured = r.ok && (await r.json()).configured === true;
+        } catch {
+          waApiConfigured = false;
+        }
+        return waApiConfigured;
+      }
+
       async function sendWhatsAppAPI(guestId) {
         const guest = guests.find((g) => g.id === guestId);
         if (!guest) return;
         const phone = (guest.phone || "").replace(/[^0-9]/g, "");
         if (phone.length < 9) {
           showToast("⚠️ Nemra dyal téléphone naqsa!");
+          return;
+        }
+        if (await checkWaApi()) {
+          showToast(`⏳ Kan-sift l'invitation l ${guest.name}...`);
+          const { data: sess } = await sb.auth.getSession();
+          try {
+            const r = await fetch("/api/send-invite", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${sess.session?.access_token || ""}`,
+              },
+              body: JSON.stringify({ guestId: guest.id }),
+            });
+            const res = await r.json();
+            if (res.success) {
+              guest.sent = true;
+              renderGuests();
+              showToast(`✅ L'invitation t-siftat l ${guest.name}!`);
+            } else {
+              showToast(`❌ Mochkil: ${res.error}`);
+            }
+          } catch {
+            showToast("❌ Erreur de connexion");
+          }
           return;
         }
         const url = `https://wa.me/${phone}?text=${encodeURIComponent(buildWhatsAppText(guest))}`;

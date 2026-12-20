@@ -19,3 +19,11 @@ npm run dev   # http://localhost:3000
 
 ## Config
 `public/config.js` contient l'URL Supabase + la clé *publishable* (publique, protégée par RLS).
+
+## Envoi automatique WhatsApp
+`api/send-invite.js` (fonction Vercel) envoie l'invitation sans ouvrir WhatsApp, si l'une de ces configs est dans *Vercel › Settings › Environment Variables* :
+
+- **Meta WhatsApp Cloud API (officiel)** : `WHATSAPP_TOKEN`, `PHONE_NUMBER_ID`, et `WHATSAPP_TEMPLATE` (template approuvé, corps avec `{{1}}` nom invité, `{{2}}` couple, `{{3}}` lien), `WHATSAPP_TEMPLATE_LANG` (défaut `fr`).
+- **Green-API** (WhatsApp lié par QR code) : `GREEN_API_ID`, `GREEN_API_TOKEN` (optionnel `GREEN_API_URL`).
+
+Sans config, le bouton ouvre WhatsApp (wa.me) avec le message prêt.
