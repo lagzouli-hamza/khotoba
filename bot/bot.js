@@ -69,10 +69,6 @@ function startClient() {
 clearChromiumLocks();
 client = new Client({
   authStrategy: new LocalAuth(),
-  takeoverOnConflict: true,
-  takeoverTimeoutMs: 0,
-  userAgent:
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
   puppeteer: {
     headless: true,
     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
