@@ -1,5 +1,5 @@
 # Bot WhatsApp Khotoba — pour l'héberger en ligne (Railway, Render, VPS...) sans PC
-FROM node:20-slim
+FROM node:22-slim
 RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-liberation ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 ENV PUPPETEER_SKIP_DOWNLOAD=true \
