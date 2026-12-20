@@ -30,3 +30,16 @@ Sans config, le bouton ouvre WhatsApp (wa.me) avec le message prêt.
 
 ### Webhook (Vu ✓✓ + réponses 1/2)
 Green-API › instance › Settings : `webhookUrl = https://khotoba-invite.vercel.app/api/wa-webhook`, `webhookUrlToken = <secret>`, activer *outgoing message status* et *incoming messages*.
+
+## Bot WhatsApp local (scan QR, recommandé)
+Envoi 100% automatique depuis le numéro du client, avec **Vu ✓✓** (ticks bleus) et réponses **1 / 2**.
+
+Sur un PC (Windows/Mac/Linux, Node 18+), PC allumé pendant l'envoi :
+```bash
+cd bot
+copy .env.example .env      # (ou cp) puis mettre email + mot de passe du site
+npm install
+npm start
+```
+Scanner le QR (terminal ou bouton **WhatsApp** en haut du dashboard) avec WhatsApp du client.
+Ensuite, le bouton WhatsApp de chaque invité envoie automatiquement via le bot.
