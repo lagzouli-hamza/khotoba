@@ -1135,6 +1135,7 @@
                   <option value="Confirmé" ${guest.status === "Confirmé" ? "selected" : ""}>Confirmé</option>
                   <option value="Décliné" ${guest.status === "Décliné" ? "selected" : ""}>Décliné</option>
                 </select>
+                ${!guest.send_requested && !guest.wa_message_id && guest.wa_error ? `<span title="${esc(guest.wa_error)}" class="text-[10px] font-bold text-red-700 bg-red-50 px-1.5 py-0.5 rounded border border-red-200">❌ Non envoyé</span>` : ""}
                 ${guest.send_requested ? '<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">⏳ En cours</span>' : ""}
                 ${
                   guest.seen
@@ -1222,7 +1223,7 @@
           return;
         }
         if (botOnline()) {
-          if (await updateGuest(guest.id, { send_requested: true })) {
+          if (await updateGuest(guest.id, { send_requested: true, wa_error: null })) {
             showToast(`⏳ L'invitation ghadi tsift l ${guest.name} mn WhatsApp d bot...`);
           }
           return;
