@@ -1,0 +1,113 @@
+/* Carte d'invitation — partagée entre le dashboard (aperçu) et invite.html */
+
+.k-card {
+  --bg1: #0f4a3a; --bg2: #062a20; --fg: #f8f1e1; --muted: rgba(248, 241, 225, 0.74);
+  --accent: #d9b55a; --accent-soft: rgba(217, 181, 90, 0.14); --line: rgba(217, 181, 90, 0.45);
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  padding: 14px;
+  background: radial-gradient(120% 90% at 50% 0%, var(--bg1) 0%, var(--bg2) 100%);
+  color: var(--fg);
+  box-shadow: 0 30px 60px -25px rgba(10, 25, 20, 0.55);
+  font-family: "Plus Jakarta Sans", sans-serif;
+}
+.k-card.theme-ivory {
+  --bg1: #fffdf8; --bg2: #f1e7d3; --fg: #3b2f25; --muted: rgba(59, 47, 37, 0.7);
+  --accent: #b08a3e; --accent-soft: rgba(176, 138, 62, 0.12); --line: rgba(176, 138, 62, 0.45);
+}
+.k-card.theme-midnight {
+  --bg1: #1d2c4d; --bg2: #090f1d; --fg: #eef2f8; --muted: rgba(238, 242, 248, 0.72);
+  --accent: #c9d3e3; --accent-soft: rgba(201, 211, 227, 0.12); --line: rgba(201, 211, 227, 0.4);
+}
+.k-card.theme-terracotta {
+  --bg1: #9a4a37; --bg2: #4c1d14; --fg: #fdf0ea; --muted: rgba(253, 240, 234, 0.75);
+  --accent: #f0c2a8; --accent-soft: rgba(240, 194, 168, 0.14); --line: rgba(240, 194, 168, 0.45);
+}
+
+.k-card__pattern {
+  position: absolute;
+  inset: 0;
+  opacity: 0.09;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='64' height='64' viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23D4AF37' stroke-width='1'%3E%3Cpath d='M32 2l8.5 21.5L62 32l-21.5 8.5L32 62l-8.5-21.5L2 32l21.5-8.5z'/%3E%3Ccircle cx='32' cy='32' r='7'/%3E%3C/g%3E%3C/svg%3E");
+}
+.theme-ivory .k-card__pattern { opacity: 0.12; }
+
+.k-card__frame {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 200px 200px 18px 18px;
+  padding: 46px 26px 30px;
+  text-align: center;
+}
+.k-card__frame::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--line);
+  opacity: 0.45;
+  border-radius: 194px 194px 13px 13px;
+  pointer-events: none;
+}
+
+.k-crest { width: 64px; height: 30px; margin: 0 auto 10px; color: var(--accent); }
+.k-bismillah { font-family: "Amiri", serif; font-size: 18px; color: var(--accent); }
+.k-heading {
+  margin-top: 8px;
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--muted);
+}
+.k-families { margin: 22px 0 8px; font-size: 13px; color: var(--muted); font-style: italic; font-family: "Playfair Display", serif; }
+.k-name { font-family: "Great Vibes", cursive; font-size: 50px; line-height: 1.1; color: var(--fg); }
+.k-amp { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--accent); margin: 2px 0; }
+.k-amp span.l { height: 1px; width: 44px; background: var(--line); }
+.k-amp span.a { font-family: "Playfair Display", serif; font-style: italic; font-size: 22px; }
+.k-guest {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--accent-soft);
+  font-size: 13px;
+}
+.k-guest b { color: var(--accent); }
+.k-message {
+  margin: 20px auto 0;
+  max-width: 360px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--muted);
+  white-space: pre-line;
+}
+.k-divider { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 24px 0 18px; color: var(--accent); }
+.k-divider span { height: 1px; width: 70px; background: var(--line); }
+.k-divider svg { width: 14px; height: 14px; }
+.k-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.k-detail {
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--accent-soft);
+}
+.k-detail small {
+  display: block;
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 700;
+}
+.k-detail div { margin-top: 4px; font-size: 12.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+
+.k-card[dir="rtl"] .k-detail small, .k-card[dir="rtl"] .k-heading { letter-spacing: 0; }
+.k-card[dir="rtl"] .k-message, .k-card[dir="rtl"] .k-detail div { font-family: "Cairo", sans-serif; }
+
+@media (max-width: 420px) {
+  .k-card__frame { padding: 38px 16px 24px; }
+  .k-name { font-size: 42px; }
+}
