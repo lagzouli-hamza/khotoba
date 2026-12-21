@@ -101,6 +101,13 @@ client.on("loading_screen", (p, m) => { guardDialogs(); console.log(`⌛ loading
 
 client.on("ready", async () => {
   guardDialogs();
+  // N-tsennaw WhatsApp Web ykml sync (getState = CONNECTED) 9bel ma n-siftou
+  console.log("⌛ ready — kan-tsenna WhatsApp ykml sync...");
+  for (let i = 0; i < 60; i++) {
+    const st = await withTimeout(client.getState(), 10000, "getState").catch(() => null);
+    if (st === "CONNECTED") break;
+    await new Promise((r) => setTimeout(r, 5000));
+  }
   ready = true;
   state = "authorized";
   lastQr = null;
@@ -112,11 +119,13 @@ client.on("ready", async () => {
 client.on("change_state", (s) => console.log("🔄 WhatsApp state:", s));
 client.on("auth_failure", (m) => console.log("❌ auth_failure:", m));
 
-client.on("disconnected", (r) => {
+client.on("disconnected", async (r) => {
   ready = false;
   state = "offline";
-  console.log("⚠️ WhatsApp t-déconnecta:", r);
-  heartbeat();
+  console.log("⚠️ WhatsApp t-déconnecta:", r, "— restart n9i dyal l bot");
+  await heartbeat({ phone: null }).catch(() => {});
+  try { await client.destroy(); } catch {}
+  process.exit(1); // Railway kay3awd ylanci l bot (client wa7d, bla conflit)
 });
 
 // Vu (ticks zr9in): ack 3 = lu
@@ -170,11 +179,10 @@ async function checkCommand() {
   await sb.from("wa_bot").update({ command: null }).eq("owner", owner);
   ready = false;
   state = "starting";
-  try { await client.logout(); } catch (e) { console.error("logout:", e.message); }
-  try { await client.destroy(); } catch {}
   await heartbeat({ phone: null });
-  startClient(); // QR jdid ghadi ytla3 f site
-  handlingCommand = false;
+  try { await withTimeout(client.logout(), 20000, "logout"); } catch (e) { console.error("logout:", e.message); }
+  try { await client.destroy(); } catch {}
+  process.exit(1); // restart -> QR jdid ghadi ytla3 f site
 }
 
 // Kol 3 secondes: n9lbo 3la invités li tclicka 3lihom WhatsApp f site
