@@ -1,21 +1,38 @@
-// Khotoba — bot WhatsApp local (scan QR), relié au site via Supabase.
+// Khotoba — bot WhatsApp (scan QR), relié au site via Supabase.
+// Version Baileys: connexion directe au serveur WhatsApp (bla Chromium) -> khfif o stable f server.
 // 1) cp .env.example .env  (mettre email + mot de passe du site)
 // 2) npm install
 // 3) npm start  -> scanner le QR (terminal ou dashboard) avec WhatsApp du client
-require("dotenv").config();
-const { createClient } = require("@supabase/supabase-js");
-const { Client, LocalAuth } = require("whatsapp-web.js");
-const qrcode = require("qrcode-terminal");
+import "dotenv/config";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createClient } from "@supabase/supabase-js";
+import makeWASocket, {
+  Browsers,
+  DisconnectReason,
+  fetchLatestBaileysVersion,
+  useMultiFileAuthState,
+} from "baileys";
+import pino from "pino";
+import qrcode from "qrcode-terminal";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SUPABASE_URL = "https://einzgptjngiuioszpqxq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_A_KwRRAUoa51T2MR3z1QKw_64Y1rPhV";
 const SITE_URL = (process.env.SITE_URL || "https://khotoba-invite.vercel.app").replace(/\/$/, "");
+// Session WhatsApp (volume Railway monté sur /app/.wwebjs_auth)
+const AUTH_DIR = process.env.WA_AUTH_DIR || path.join(__dirname, ".wwebjs_auth", "baileys");
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+const logger = pino({ level: process.env.LOG_LEVEL || "warn" });
+
 let owner = null;
+let sock = null;
 let ready = false;
 let state = "starting";
 let lastQr = null;
+let phoneMe = null;
 let sending = false;
 
 async function heartbeat(extra = {}) {
@@ -24,6 +41,7 @@ async function heartbeat(extra = {}) {
     owner,
     state,
     qr: state === "qr" ? lastQr : null,
+    phone: phoneMe,
     last_seen: new Date().toISOString(),
     ...extra,
   });
@@ -38,7 +56,14 @@ function withTimeout(promise, ms, label) {
 }
 
 function cleanPhone(p) {
-  return String(p || "").replace(/[^0-9]/g, "");
+  let d = String(p || "").replace(/[^0-9]/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.length === 10 && d.startsWith("0")) d = "212" + d.slice(1); // 06xxxxxxxx -> 2126xxxxxxxx
+  return d;
+}
+
+function jidToPhone(jid) {
+  return String(jid || "").split("@")[0].split(":")[0];
 }
 
 function buildText(guest, ev) {
@@ -53,119 +78,120 @@ function buildText(guest, ev) {
   );
 }
 
-let client = null;
-
-// Chromium kay-khlli lock files f session mlli kaytsedd b9sse7 (redeploy) -> n7ydouhom
-function clearChromiumLocks() {
-  const fs = require("fs");
-  const path = require("path");
-  const dir = path.join(__dirname, ".wwebjs_auth", "session");
-  for (const f of ["SingletonLock", "SingletonCookie", "SingletonSocket"]) {
-    try { fs.rmSync(path.join(dir, f), { force: true }); } catch {}
-  }
+function wipeSession() {
+  try { fs.rmSync(AUTH_DIR, { recursive: true, force: true }); } catch {}
 }
 
-function startClient() {
-clearChromiumLocks();
-client = new Client({
-  authStrategy: new LocalAuth(),
-  puppeteer: {
-    headless: true,
-    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
-    args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
-  },
-});
-
-client.on("qr", (qr) => {
-  state = "qr";
-  lastQr = qr;
-  console.log("\n--- SCANNI HAD L QR B WHATSAPP (Appareils connectés) ---");
-  qrcode.generate(qr, { small: true });
-  console.log("(L QR kayban ta f dashboard d site, bouton WhatsApp lfo9)\n");
-  heartbeat();
-});
-
-// WhatsApp Web y9der y7ll popup (alert/confirm) li kay-blocki l page -> n-sddouh automatiquement
-function guardDialogs() {
-  const page = client.pupPage;
-  if (!page || page.__dialogGuard) return;
-  page.__dialogGuard = true;
-  page.on("dialog", async (d) => {
-    console.log(`🪟 Popup f WhatsApp Web (${d.type()}): ${d.message()}`);
-    try { await d.accept(); } catch {}
-  });
-  page.on("pageerror", (e) => console.log("pageerror:", e.message));
-}
-client.on("authenticated", () => { console.log("🔑 authenticated"); guardDialogs(); });
-client.on("loading_screen", (p, m) => { guardDialogs(); console.log(`⌛ loading ${p}% ${m || ""}`); });
-
-client.on("ready", async () => {
-  guardDialogs();
-  // N-tsennaw WhatsApp Web ykml sync (getState = CONNECTED) 9bel ma n-siftou
-  console.log("⌛ ready — kan-tsenna WhatsApp ykml sync...");
-  for (let i = 0; i < 60; i++) {
-    const st = await withTimeout(client.getState(), 10000, "getState").catch(() => null);
-    if (st === "CONNECTED") break;
-    await new Promise((r) => setTimeout(r, 5000));
-  }
-  ready = true;
-  state = "authorized";
-  lastQr = null;
-  const me = client.info?.wid?.user || null;
-  console.log(`✅ WhatsApp m-connecté (${me}) — l bot wajed bach y-sift!`);
-  await heartbeat({ phone: me });
-});
-
-client.on("change_state", (s) => console.log("🔄 WhatsApp state:", s));
-client.on("auth_failure", (m) => console.log("❌ auth_failure:", m));
-
-client.on("disconnected", async (r) => {
-  ready = false;
-  state = "offline";
-  console.log("⚠️ WhatsApp t-déconnecta:", r, "— restart n9i dyal l bot");
-  await heartbeat({ phone: null }).catch(() => {});
-  try { await client.destroy(); } catch {}
-  process.exit(1); // Railway kay3awd ylanci l bot (client wa7d, bla conflit)
-});
-
-// Vu (ticks zr9in): ack 3 = lu
-client.on("message_ack", async (msg, ack) => {
-  if (ack < 2) return;
-  const id = msg.id?._serialized;
-  const patch = ack >= 3 ? { seen: true, seen_at: new Date().toISOString() } : {};
-  if (!Object.keys(patch).length) return;
-  const { data } = await sb.from("guests").update(patch).eq("wa_message_id", id).eq("seen", false).select("name");
-  if (data?.length) console.log(`👀 ${data[0].name} chaf l message (Vu)`);
-});
-
-// Jawab b 1 / 2
-client.on("message", async (msg) => {
+async function startSock() {
+  fs.mkdirSync(AUTH_DIR, { recursive: true });
+  const { state: auth, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+  let version;
   try {
-    if (!msg.from.endsWith("@c.us")) return;
-    const contact = await msg.getContact();
-    const phone = cleanPhone(contact.number || msg.from);
-    const t = (msg.body || "").trim().toLowerCase();
-    let status = null;
-    if (t === "1" || t.startsWith("oui") || t.includes("nji") || t.includes("confirm") || ["ah", "iyeh", "yes", "ok"].includes(t)) status = "Confirmé";
-    else if (t === "2" || t.startsWith("non") || t.includes("désolé") || t.includes("desole") || ["la", "no"].includes(t)) status = "Décliné";
-    if (!status) return;
+    ({ version } = await withTimeout(fetchLatestBaileysVersion(), 10000, "version"));
+  } catch {}
 
-    const { data: rows } = await sb.from("guests").select("id, name, phone").eq("sent", true);
-    const g = (rows || []).filter((r) => cleanPhone(r.phone) === phone);
-    if (!g.length) return;
-    await sb.from("guests").update({
-      status, seen: true, seen_at: new Date().toISOString(), responded_at: new Date().toISOString(),
-    }).in("id", g.map((x) => x.id));
-    console.log(`📩 ${g[0].name}: ${status}`);
-    await msg.reply(status === "Confirmé"
-      ? "Barak Allahou fikom! T-sjel l'7oudour dyalkom ✅ Mrahba bikom!"
-      : "Machi mochkil, choukran 3la l'jawab dyalkom 🙏");
-  } catch (e) {
-    console.error("message:", e.message);
-  }
-});
+  const s = makeWASocket({
+    auth,
+    version,
+    logger,
+    browser: Browsers.macOS("Chrome"),
+    markOnlineOnConnect: false,
+    syncFullHistory: false,
+  });
+  sock = s;
 
-client.initialize();
+  s.ev.on("creds.update", saveCreds);
+
+  s.ev.on("connection.update", async (u) => {
+    if (s !== sock) return; // socket 9dim
+    const { connection, lastDisconnect, qr } = u;
+    if (qr) {
+      state = "qr";
+      lastQr = qr;
+      ready = false;
+      console.log("\n--- SCANNI HAD L QR B WHATSAPP (Appareils connectés) ---");
+      qrcode.generate(qr, { small: true });
+      console.log("(L QR kayban ta f dashboard d site, bouton WhatsApp lfo9)\n");
+      await heartbeat();
+    }
+    if (connection === "open") {
+      ready = true;
+      state = "authorized";
+      lastQr = null;
+      phoneMe = jidToPhone(s.user?.id) || null;
+      console.log(`✅ WhatsApp m-connecté (${phoneMe}) — l bot wajed bach y-sift!`);
+      await heartbeat();
+    }
+    if (connection === "close") {
+      ready = false;
+      const code = lastDisconnect?.error?.output?.statusCode;
+      console.log(`⚠️ Connexion t-sddat (code ${code}): ${lastDisconnect?.error?.message || ""}`);
+      if (code === DisconnectReason.loggedOut) {
+        console.log("🔌 WhatsApp dar logout — n7ydo session o ntl3o QR jdid");
+        state = "starting";
+        phoneMe = null;
+        await heartbeat();
+        wipeSession();
+      }
+      setTimeout(() => startSock().catch((e) => { console.error("start:", e.message); process.exit(1); }), 3000);
+    }
+  });
+
+  // Vu (ticks zr9in): status 4 = READ, 5 = PLAYED
+  s.ev.on("messages.update", async (updates) => {
+    for (const { key, update } of updates) {
+      if (!key?.fromMe || !update?.status || update.status < 4) continue;
+      const { data } = await sb.from("guests")
+        .update({ seen: true, seen_at: new Date().toISOString() })
+        .eq("wa_message_id", key.id).eq("seen", false).select("name");
+      if (data?.length) console.log(`👀 ${data[0].name} chaf l message (Vu)`);
+    }
+  });
+
+  s.ev.on("message-receipt.update", async (updates) => {
+    for (const { key, receipt } of updates) {
+      if (!key?.fromMe || !(receipt?.readTimestamp || receipt?.playedTimestamp)) continue;
+      const { data } = await sb.from("guests")
+        .update({ seen: true, seen_at: new Date().toISOString() })
+        .eq("wa_message_id", key.id).eq("seen", false).select("name");
+      if (data?.length) console.log(`👀 ${data[0].name} chaf l message (Vu)`);
+    }
+  });
+
+  // Jawab b 1 / 2
+  s.ev.on("messages.upsert", async ({ messages, type }) => {
+    if (type !== "notify") return;
+    for (const msg of messages) {
+      try {
+        const key = msg.key || {};
+        if (key.fromMe) continue;
+        const jid = key.remoteJid || "";
+        if (jid.endsWith("@g.us") || jid === "status@broadcast") continue;
+        const pnJid = jid.endsWith("@s.whatsapp.net") ? jid : key.remoteJidAlt || key.senderPn || "";
+        const phone = cleanPhone(jidToPhone(pnJid));
+        const t = (msg.message?.conversation || msg.message?.extendedTextMessage?.text || "").trim().toLowerCase();
+        if (!t || !phone) continue;
+        let status = null;
+        if (t === "1" || t.startsWith("oui") || t.includes("nji") || t.includes("confirm") || ["ah", "iyeh", "yes", "ok"].includes(t)) status = "Confirmé";
+        else if (t === "2" || t.startsWith("non") || t.includes("désolé") || t.includes("desole") || ["la", "no"].includes(t)) status = "Décliné";
+        if (!status) continue;
+
+        const { data: rows } = await sb.from("guests").select("id, name, phone").eq("sent", true);
+        const g = (rows || []).filter((r) => cleanPhone(r.phone) === phone);
+        if (!g.length) continue;
+        const now = new Date().toISOString();
+        await sb.from("guests").update({ status, seen: true, seen_at: now, responded_at: now }).in("id", g.map((x) => x.id));
+        console.log(`📩 ${g[0].name}: ${status}`);
+        await s.sendMessage(jid, {
+          text: status === "Confirmé"
+            ? "Barak Allahou fikom! T-sjel l'7oudour dyalkom ✅ Mrahba bikom!"
+            : "Machi mochkil, choukran 3la l'jawab dyalkom 🙏",
+        }, { quoted: msg });
+      } catch (e) {
+        console.error("message:", e.message);
+      }
+    }
+  });
 }
 
 // Bouton "Déconnecter WhatsApp" f site
@@ -179,9 +205,10 @@ async function checkCommand() {
   await sb.from("wa_bot").update({ command: null }).eq("owner", owner);
   ready = false;
   state = "starting";
-  await heartbeat({ phone: null });
-  try { await withTimeout(client.logout(), 20000, "logout"); } catch (e) { console.error("logout:", e.message); }
-  try { await client.destroy(); } catch {}
+  phoneMe = null;
+  await heartbeat();
+  try { await withTimeout(sock.logout(), 15000, "logout"); } catch (e) { console.error("logout:", e.message); }
+  wipeSession();
   process.exit(1); // restart -> QR jdid ghadi ytla3 f site
 }
 
@@ -201,24 +228,24 @@ async function processQueue() {
       const phone = cleanPhone(guest.phone);
       try {
         if (phone.length < 9) throw new Error("numéro invalide");
-        const st = await withTimeout(client.getState(), 10000, "getState").catch((e) => e.message);
-        console.log(`⏳ Kan-sift l ${guest.name} (${phone})... [state: ${st}]`);
-        let chatId = `${phone}@c.us`;
-        try {
-          const numberId = await withTimeout(client.getNumberId(phone), 15000, "getNumberId");
-          if (numberId === null) throw new Error("had nemra ma 3ndhach WhatsApp");
-          if (numberId?._serialized) chatId = numberId._serialized;
-        } catch (e) {
-          if (/ma 3ndhach/.test(e.message)) throw e;
-          console.warn(`⚠️ ${e.message} — n-jarrbo direct ${chatId}`);
+        console.log(`⏳ Kan-sift l ${guest.name} (${phone})...`);
+        let jid = `${phone}@s.whatsapp.net`;
+        const res = await withTimeout(sock.onWhatsApp(phone), 15000, "onWhatsApp").catch((e) => {
+          console.warn(`⚠️ ${e.message} — n-jarrbo direct`);
+          return null;
+        });
+        if (res) {
+          const hit = res.find((r) => r.exists);
+          if (!hit) throw new Error("had nemra ma 3ndhach WhatsApp");
+          jid = hit.jid;
         }
         const sent = await withTimeout(
-          client.sendMessage(chatId, buildText(guest, guest.events?.data || {}), { sendSeen: false }),
+          sock.sendMessage(jid, { text: buildText(guest, guest.events?.data || {}) }),
           30000,
           "sendMessage",
         );
         await sb.from("guests").update({
-          send_requested: false, sent: true, sent_at: new Date().toISOString(), wa_message_id: sent.id._serialized, wa_error: null,
+          send_requested: false, sent: true, sent_at: new Date().toISOString(), wa_message_id: sent?.key?.id || null, wa_error: null,
         }).eq("id", guest.id);
         console.log(`✅ T-siftat l ${guest.name} (${phone})`);
       } catch (e) {
@@ -234,26 +261,26 @@ async function processQueue() {
   }
 }
 
-(async () => {
-  const { data, error } = await sb.auth.signInWithPassword({
-    email: process.env.KHOTOBA_EMAIL,
-    password: process.env.KHOTOBA_PASSWORD,
-  });
-  if (error) {
-    console.error("❌ Login Supabase ma nj7ch: chouf KHOTOBA_EMAIL / KHOTOBA_PASSWORD f .env —", error.message);
-    process.exit(1);
-  }
-  owner = data.user.id;
-  console.log(`🔐 Connecté au site: ${data.user.email}`);
-  await heartbeat();
-  startClient();
-  setInterval(processQueue, 3000);
-  setInterval(checkCommand, 3000);
-  setInterval(() => heartbeat(), 15000);
-})();
-
-process.on("SIGINT", async () => {
-  state = "offline";
-  await heartbeat();
-  process.exit(0);
+const { data, error } = await sb.auth.signInWithPassword({
+  email: process.env.KHOTOBA_EMAIL,
+  password: process.env.KHOTOBA_PASSWORD,
 });
+if (error) {
+  console.error("❌ Login Supabase ma nj7ch: chouf KHOTOBA_EMAIL / KHOTOBA_PASSWORD f .env —", error.message);
+  process.exit(1);
+}
+owner = data.user.id;
+console.log(`🔐 Connecté au site: ${data.user.email}`);
+await heartbeat();
+await startSock();
+setInterval(processQueue, 3000);
+setInterval(checkCommand, 3000);
+setInterval(() => heartbeat(), 15000);
+
+for (const sig of ["SIGINT", "SIGTERM"]) {
+  process.on(sig, async () => {
+    state = "offline";
+    await heartbeat().catch(() => {});
+    process.exit(0);
+  });
+}

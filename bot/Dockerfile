@@ -1,12 +1,8 @@
-# Bot WhatsApp Khotoba — pour l'héberger en ligne (Railway, Render, VPS...) sans PC
+# Bot WhatsApp Khotoba (Baileys, bla Chromium) — pour Railway, Render, VPS...
 FROM node:22-slim
-RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-liberation ca-certificates \
-  && rm -rf /var/lib/apt/lists/*
-ENV PUPPETEER_SKIP_DOWNLOAD=true \
-    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 WORKDIR /app
 COPY package.json ./
-RUN npm install --omit=dev
+RUN npm install --omit=dev --no-audit --no-fund
 COPY bot.js ./
-# Session WhatsApp gardée ici (monter un volume sur /app/.wwebjs_auth pour ne pas rescanner)
+# Session WhatsApp gardée ici (volume monté sur /app/.wwebjs_auth pour ne pas rescanner)
 CMD ["node", "bot.js"]
