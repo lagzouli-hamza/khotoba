@@ -3,1589 +3,269 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Khotoba Invite Studio — Invitations de Fiançailles Marocaines</title>
-
-    <!-- Google Fonts -->
+    <title>Khotoba Invite Studio</title>
+    <meta name="theme-color" content="#0f3d2e" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700&family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- html2canvas for PNG Export -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="/config.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['"Plus Jakarta Sans"', "sans-serif"],
-              serif: ['"Playfair Display"', "serif"],
-              script: ['"Great Vibes"', "cursive"],
-              amiri: ['"Amiri"', "serif"],
-              cairo: ['"Cairo"', "sans-serif"],
-            },
-            colors: {
-              cream: "#FAF7F2",
-              gold: {
-                50: "#FBF8EF",
-                100: "#F5EED6",
-                200: "#EBDAA7",
-                400: "#D4AF37",
-                500: "#C59B27",
-                600: "#A67C18",
-                700: "#835F12",
-              },
-            },
-          },
-        },
-      };
-    </script>
-
-    <style>
-      body {
-        background-color: #faf7f2;
-        color: #2c241e;
-        font-family: "Plus Jakarta Sans", sans-serif;
-      }
-
-      /* Subtle Moroccan Zellige-inspired SVG background patterns per theme */
-      .theme-emerald {
-        background: radial-gradient(
-          circle at 20% 20%,
-          #0d4f3d 0%,
-          #063024 65%,
-          #042119 100%
-        );
-        color: #f8f1e1;
-        border-color: #d4af37;
-      }
-      .theme-ivory {
-        background: radial-gradient(
-          circle at 50% 0%,
-          #ffffff 0%,
-          #f7f1e5 70%,
-          #efe5d1 100%
-        );
-        color: #3a2e25;
-        border-color: #c5a059;
-      }
-      .theme-midnight {
-        background: radial-gradient(
-          circle at 20% 10%,
-          #1b2a4a 0%,
-          #0e172a 65%,
-          #080e1a 100%
-        );
-        color: #f1f5f9;
-        border-color: #cbd5e1;
-      }
-      .theme-terracotta {
-        background: radial-gradient(
-          circle at 80% 15%,
-          #9b4a37 0%,
-          #6d2e22 65%,
-          #4f1f16 100%
-        );
-        color: #fceee9;
-        border-color: #e8b4a0;
-      }
-
-      /* Ornamental Arch Card */
-      .invitation-card {
-        position: relative;
-        overflow: hidden;
-        transition: all 0.35s ease;
-      }
-      .invitation-inner-border {
-        position: relative;
-        z-index: 2;
-      }
-      .pattern-overlay {
-        position: absolute;
-        inset: 0;
-        opacity: 0.08;
-        background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='%23D4AF37' stroke-width='1'%3E%3Cpath d='M30 0L60 30L30 60L0 30z'/%3E%3Cpath d='M30 8L52 30L30 52L8 30z'/%3E%3Ccircle cx='30' cy='30' r='6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-        pointer-events: none;
-        z-index: 1;
-      }
-
-      /* Custom Scrollbar */
-      ::-webkit-scrollbar {
-        width: 6px;
-        height: 6px;
-      }
-      ::-webkit-scrollbar-track {
-        background: #f1ebe0;
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #d4b978;
-        border-radius: 9999px;
-      }
-
-      /* Toast animation */
-      @keyframes slideUpFade {
-        from {
-          opacity: 0;
-          transform: translate(-50%, 16px);
-        }
-        to {
-          opacity: 1;
-          transform: translate(-50%, 0);
-        }
-      }
-      .toast-enter {
-        animation: slideUpFade 0.25s ease-out forwards;
-      }
-    </style>
+    <link rel="stylesheet" href="/assets/css/tailwind.css" />
+    <script src="/assets/vendor/lucide.min.js" defer></script>
+    <script src="/assets/vendor/supabase.js"></script>
+    <script src="/assets/vendor/html2canvas.min.js" defer></script>
+    <script src="/assets/vendor/qrcode.min.js" defer></script>
+    <script src="/assets/js/config.js"></script>
+    <link rel="stylesheet" href="/assets/css/card.css" />
+    <link rel="stylesheet" href="/assets/css/app.css" />
   </head>
-  <body class="min-h-screen antialiased">
-    <!-- WhatsApp bot QR modal -->
-    <div id="waModal" class="hidden fixed inset-0 z-[70] bg-black/60 flex items-center justify-center p-4">
-      <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6 space-y-4 text-center">
-        <h3 class="font-serif font-bold text-lg text-stone-900">Connecter WhatsApp</h3>
-        <div id="waModalBody" class="text-sm text-stone-600 space-y-3"></div>
-        <div id="waQr" class="flex justify-center"></div>
-        <button id="waLogoutBtn" class="hidden w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-sm">Déconnecter WhatsApp</button>
-        <button id="waModalClose" class="w-full py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 font-semibold text-sm">Fermer</button>
+  <body class="min-h-screen">
+    <!-- ============ Connexion ============ -->
+    <div id="authScreen" class="hidden fixed inset-0 z-[60] grid lg:grid-cols-2 bg-white">
+      <div class="hidden lg:flex relative overflow-hidden flex-col justify-between p-12 text-white" style="background: radial-gradient(120% 90% at 20% 0%, #155440 0%, #0a2a20 100%)">
+        <div class="k-card__pattern" style="opacity: 0.08"></div>
+        <div class="relative flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-5 h-5 text-amber-300"></i>
+          </div>
+          <span class="font-semibold tracking-tight">Khotoba Invite Studio</span>
+        </div>
+        <div class="relative max-w-md">
+          <p class="text-5xl text-amber-200" style="font-family: 'Great Vibes', cursive">Salma &amp; Youssef</p>
+          <h2 class="mt-4 text-3xl font-semibold leading-tight" style="font-family: 'Playfair Display', serif">Des invitations de fiançailles élégantes, envoyées en un clic.</h2>
+          <p class="mt-4 text-white/70 text-sm leading-relaxed">Créez la carte, ajoutez vos invités et suivez en direct qui a vu et confirmé, directement depuis WhatsApp.</p>
+        </div>
+        <p class="relative text-xs text-white/50">© Khotoba Invite Studio</p>
+      </div>
+      <div class="flex items-center justify-center p-6">
+        <form id="authForm" class="w-full max-w-sm space-y-5">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight">Bienvenue 👋</h1>
+            <p id="authTitle" class="text-sm text-stone-500 mt-1">Connectez-vous à votre espace.</p>
+          </div>
+          <div>
+            <label class="field-label" for="authEmail">Email</label>
+            <input id="authEmail" type="email" required autocomplete="email" class="field" placeholder="vous@email.com" />
+          </div>
+          <div>
+            <label class="field-label" for="authPassword">Mot de passe</label>
+            <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" class="field" placeholder="••••••••" />
+          </div>
+          <button id="authSubmit" type="submit" class="btn btn-primary w-full py-3">Se connecter</button>
+          <p id="authMsg" class="text-sm text-center text-stone-600 min-h-[20px]"></p>
+          <button id="authToggle" type="button" class="w-full text-sm text-stone-500 hover:text-stone-900">Pas de compte ? <span class="font-semibold underline">Créer un compte</span></button>
+        </form>
       </div>
     </div>
 
-    <!-- Auth screen -->
-    <div id="authScreen" class="hidden fixed inset-0 z-[60] bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 flex items-center justify-center p-4">
-      <form id="authForm" class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-7 space-y-4 border border-amber-300/60">
-        <div class="text-center space-y-1">
-          <div class="mx-auto w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-900 to-emerald-700 flex items-center justify-center border border-amber-400/50">
-            <i data-lucide="sparkles" class="w-6 h-6 text-amber-300"></i>
+    <!-- ============ Header ============ -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-[#e9e3d8]">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <a href="/" class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm" style="background: linear-gradient(135deg, #155440, #0a2a20)">
+            <i data-lucide="sparkles" class="w-[18px] h-[18px] text-amber-300"></i>
           </div>
-          <h2 class="font-serif font-bold text-xl text-stone-900">Khotoba Invite Studio</h2>
-          <p id="authTitle" class="text-sm text-stone-500">Connexion</p>
-        </div>
-        <input id="authEmail" type="email" required placeholder="Email" class="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
-        <input id="authPassword" type="password" required minlength="6" placeholder="Mot de passe" class="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
-        <button id="authSubmit" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-sm transition">Se connecter</button>
-        <button id="authToggle" type="button" class="w-full text-xs text-emerald-800 hover:underline">Pas de compte ? Créer un compte</button>
-        <p id="authMsg" class="text-xs text-center text-stone-600 min-h-[16px]"></p>
-      </form>
-    </div>
-    <!-- Top Navigation Header -->
-    <header
-      class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-amber-200/60 shadow-sm"
-    >
-      <div
-        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between"
-      >
-        <div class="flex items-center gap-3">
-          <div
-            class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-900 to-emerald-700 flex items-center justify-center shadow-md border border-amber-400/50"
-          >
-            <i data-lucide="sparkles" class="w-5 h-5 text-amber-300"></i>
+          <div class="min-w-0">
+            <p class="font-bold tracking-tight leading-tight truncate">Khotoba Invite Studio</p>
+            <p class="text-[11px] text-stone-500 leading-tight hidden sm:block">Invitations de fiançailles marocaines</p>
           </div>
-          <div>
-            <h1
-              class="font-serif font-bold text-lg sm:text-xl text-stone-900 leading-tight"
-            >
-              Khotoba Invite Studio
-            </h1>
-            <p class="text-[11px] sm:text-xs text-stone-500 font-medium">
-              Créateur d'invitations de fiançailles marocaines
-            </p>
+        </a>
+        <div id="userBox" class="hidden items-center gap-2">
+          <button id="waConnectBtn" class="btn btn-ghost !py-2 !px-3" title="WhatsApp">
+            <span id="waDot" class="w-2 h-2 rounded-full bg-stone-300"></span>
+            <span id="waState" class="text-[13px]">WhatsApp</span>
+          </button>
+          <div class="hidden md:flex items-center gap-2 pl-2 ml-1 border-l border-[#e9e3d8]">
+            <span id="userAvatar" class="avatar !w-8 !h-8 !rounded-full !text-xs"></span>
+            <span id="userEmail" class="text-[13px] text-stone-600 max-w-[180px] truncate"></span>
           </div>
-        </div>
-
-        <div class="flex items-center gap-3">
-        <div id="userBox" class="hidden items-center gap-2 text-xs text-stone-500">
-          <span id="userEmail" class="hidden md:inline"></span>
-          <button id="waConnectBtn" class="px-2.5 py-1.5 rounded-lg border border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-semibold flex items-center gap-1" title="Connecter WhatsApp">
-            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span id="waState">WhatsApp</span>
-          </button>
-          <button id="logoutBtn" class="px-2.5 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-100 font-semibold" title="Déconnexion">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-          </button>
-        </div>
-        <!-- Language Toggle for Card -->
-        <div
-          class="flex items-center gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200"
-        >
-          <button
-            data-lang="fr"
-            class="lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
-          >
-            Français
-          </button>
-          <button
-            data-lang="ar"
-            class="lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold font-cairo transition-all"
-          >
-            العربية
-          </button>
-          <button
-            data-lang="darija"
-            class="lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
-          >
-            Darija
-          </button>
-        </div>
+          <button id="logoutBtn" class="icon-btn" title="Déconnexion"><i data-lucide="log-out" class="w-4 h-4"></i></button>
         </div>
       </div>
     </header>
 
-    <!-- Main Workspace -->
-    <main
-      class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10"
-    >
-      <!-- Top Grid: Customizer Form (Left) & Live Preview (Right) -->
-      <section
-        class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
-      >
-        <!-- Left Panel: Invitation Customizer -->
-        <div
-          class="lg:col-span-6 bg-white rounded-3xl shadow-sm border border-amber-200/60 p-5 sm:p-7 space-y-6"
-        >
-          <div
-            class="flex items-center justify-between border-b border-stone-100 pb-4"
-          >
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <!-- ============ Résumé ============ -->
+      <section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <p class="text-sm text-stone-500">Votre événement</p>
+          <h1 id="eventTitle" class="text-2xl sm:text-3xl font-bold tracking-tight">Khotoba</h1>
+          <p id="eventSubtitle" class="text-sm text-stone-500 mt-1"></p>
+        </div>
+        <div class="flex gap-2">
+          <a id="openPreviewLink" href="/invite.html?preview=1" target="_blank" class="btn btn-ghost"><i data-lucide="external-link" class="w-4 h-4"></i>Voir la page invité</a>
+        </div>
+      </section>
+
+      <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="panel stat"><p class="l">Invités</p><p id="statTotal" class="v">0</p></div>
+        <div class="panel stat"><p class="l">Envoyés</p><p id="statSent" class="v text-emerald-700">0</p></div>
+        <div class="panel stat"><p class="l">Vus</p><p id="statSeen" class="v text-blue-700">0</p></div>
+        <div class="panel stat"><p class="l">Confirmés</p><p id="statConfirmed" class="v text-emerald-700">0</p></div>
+        <div class="panel stat col-span-2 lg:col-span-1"><p class="l">Déclinés</p><p id="statDeclined" class="v text-red-700">0</p></div>
+      </section>
+
+      <!-- ============ Onglets ============ -->
+      <nav class="flex gap-7 border-b border-[#e9e3d8]">
+        <button class="tab active" data-tab="guests">Invités <span id="tabGuestCount" class="ml-1 text-xs font-bold px-2 py-0.5 rounded-full bg-stone-200/70">0</span></button>
+        <button class="tab" data-tab="design">Design de l'invitation</button>
+      </nav>
+
+      <!-- ============ Onglet Invités ============ -->
+      <section id="tab-guests" class="space-y-4">
+        <form id="addGuestForm" class="panel p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div class="md:col-span-4">
+            <label class="field-label" for="guestNameInput">Nom complet</label>
+            <input id="guestNameInput" type="text" required placeholder="Ex : Laila & Karim" class="field" />
+          </div>
+          <div class="md:col-span-3">
+            <label class="field-label" for="guestPhoneInput">Téléphone</label>
+            <input id="guestPhoneInput" type="tel" value="+212 " placeholder="+212 6..." class="field" />
+          </div>
+          <div class="md:col-span-3">
+            <label class="field-label" for="guestEmailInput">Email <span class="text-stone-400 font-normal">(optionnel)</span></label>
+            <input id="guestEmailInput" type="email" placeholder="invite@email.com" class="field" />
+          </div>
+          <div class="md:col-span-2 flex gap-2">
+            <button type="submit" class="btn btn-primary flex-1"><i data-lucide="user-plus" class="w-4 h-4"></i>Ajouter</button>
+            <button type="button" id="toggleBulkBtn" class="btn btn-ghost !px-3" title="Import en masse"><i data-lucide="list-plus" class="w-4 h-4"></i></button>
+          </div>
+        </form>
+
+        <div id="bulkPanel" class="hidden panel p-4 space-y-3">
+          <div class="flex items-start justify-between gap-3">
             <div>
-              <h2 class="text-lg font-serif font-bold text-stone-900">
-                Personnaliser l'invitation
-              </h2>
-              <p class="text-xs text-stone-500 mt-0.5">
-                Toutes vos modifications sont enregistrées automatiquement.
-              </p>
+              <p class="font-semibold text-sm">Import en masse</p>
+              <p class="text-xs text-stone-500 mt-0.5">Un invité par ligne : <code class="px-1.5 py-0.5 rounded bg-stone-100">Nom, +212600000000, email</code></p>
             </div>
-            <button
-              id="resetDemoBtn"
-              class="text-xs font-medium text-stone-500 hover:text-amber-700 flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-amber-50 transition"
-            >
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-              Réinitialiser
-            </button>
+            <button type="button" id="closeBulkBtn" class="icon-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
           </div>
-
-          <!-- Theme Selector -->
-          <div class="space-y-2.5">
-            <label
-              class="text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5"
-            >
-              <i data-lucide="palette" class="w-3.5 h-3.5 text-amber-600"></i>
-              Thème Royal Marocain
-            </label>
-            <div
-              class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
-              id="themeSelector"
-            >
-              <button
-                data-theme="emerald"
-                class="theme-btn group p-2.5 rounded-2xl border-2 text-left transition-all"
-              >
-                <div
-                  class="h-8 rounded-lg bg-gradient-to-br from-emerald-900 to-emerald-700 border border-amber-400/70 mb-1.5"
-                ></div>
-                <p class="text-[11px] font-bold text-stone-800 truncate">
-                  Royal Emerald
-                </p>
-                <p class="text-[10px] text-stone-500">Or & Émeraude</p>
-              </button>
-              <button
-                data-theme="ivory"
-                class="theme-btn group p-2.5 rounded-2xl border-2 text-left transition-all"
-              >
-                <div
-                  class="h-8 rounded-lg bg-gradient-to-br from-white to-amber-100 border border-amber-500/60 mb-1.5"
-                ></div>
-                <p class="text-[11px] font-bold text-stone-800 truncate">
-                  Warm Ivory
-                </p>
-                <p class="text-[10px] text-stone-500">Ivoire & Champagne</p>
-              </button>
-              <button
-                data-theme="midnight"
-                class="theme-btn group p-2.5 rounded-2xl border-2 text-left transition-all"
-              >
-                <div
-                  class="h-8 rounded-lg bg-gradient-to-br from-slate-900 to-blue-900 border border-slate-300/70 mb-1.5"
-                ></div>
-                <p class="text-[11px] font-bold text-stone-800 truncate">
-                  Midnight Blue
-                </p>
-                <p class="text-[10px] text-stone-500">Nuit & Argent</p>
-              </button>
-              <button
-                data-theme="terracotta"
-                class="theme-btn group p-2.5 rounded-2xl border-2 text-left transition-all"
-              >
-                <div
-                  class="h-8 rounded-lg bg-gradient-to-br from-[#8c3b2b] to-[#5e2419] border border-[#e8b4a0] mb-1.5"
-                ></div>
-                <p class="text-[11px] font-bold text-stone-800 truncate">
-                  Terracotta
-                </p>
-                <p class="text-[10px] text-stone-500">Ocre & Rose Gold</p>
-              </button>
-            </div>
-          </div>
-
-          <!-- Names Inputs -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="space-y-1.5">
-              <label
-                for="brideName"
-                class="text-xs font-semibold text-stone-700"
-                >La Mariée (L3roussa / العروسة)</label
-              >
-              <input
-                id="brideName"
-                type="text"
-                placeholder="Ex: Salma Benjelloun"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition"
-              />
-            </div>
-            <div class="space-y-1.5">
-              <label
-                for="groomName"
-                class="text-xs font-semibold text-stone-700"
-                >Le Marié (L3ris / العريس)</label
-              >
-              <input
-                id="groomName"
-                type="text"
-                placeholder="Ex: Youssef El Amrani"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition"
-              />
-            </div>
-          </div>
-
-          <!-- Parents / Families -->
-          <div class="space-y-1.5">
-            <label for="families" class="text-xs font-semibold text-stone-700"
-              >Familles / Parents (Optionnel)</label
-            >
-            <input
-              id="families"
-              type="text"
-              placeholder="Ex: Familles Benjelloun & El Amrani"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition"
-            />
-          </div>
-
-          <!-- Date & Time -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="space-y-1.5">
-              <label
-                for="eventDate"
-                class="text-xs font-semibold text-stone-700"
-                >Date de la cérémonie</label
-              >
-              <input
-                id="eventDate"
-                type="date"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition"
-              />
-            </div>
-            <div class="space-y-1.5">
-              <label
-                for="eventTime"
-                class="text-xs font-semibold text-stone-700"
-                >Heure</label
-              >
-              <input
-                id="eventTime"
-                type="time"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition"
-              />
-            </div>
-          </div>
-
-          <!-- Venue & Maps Link -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="space-y-1.5">
-              <label for="venue" class="text-xs font-semibold text-stone-700"
-                >Lieu / Adresse</label
-              >
-              <input
-                id="venue"
-                type="text"
-                placeholder="Ex: Villa Les Oliviers, Tanger"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition"
-              />
-            </div>
-            <div class="space-y-1.5">
-              <label for="mapsLink" class="text-xs font-semibold text-stone-700"
-                >Lien Google Maps (Optionnel)</label
-              >
-              <input
-                id="mapsLink"
-                type="url"
-                placeholder="https://maps.google.com/..."
-                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition"
-              />
-            </div>
-          </div>
-
-          <!-- Custom Message & Presets -->
-          <div class="space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label
-                for="customMessage"
-                class="text-xs font-semibold text-stone-700"
-                >Message / Douaa</label
-              >
-              <div class="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  data-preset="fr"
-                  class="preset-btn text-[11px] font-medium px-2 py-1 rounded-md bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition"
-                >
-                  Preset FR
-                </button>
-                <button
-                  type="button"
-                  data-preset="ar"
-                  class="preset-btn text-[11px] font-medium px-2 py-1 rounded-md bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition font-cairo"
-                >
-                  نموذج عربي
-                </button>
-                <button
-                  type="button"
-                  data-preset="darija"
-                  class="preset-btn text-[11px] font-medium px-2 py-1 rounded-md bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition"
-                >
-                  Darija
-                </button>
-              </div>
-            </div>
-            <textarea
-              id="customMessage"
-              rows="3"
-              placeholder="Écrivez votre message d'invitation..."
-              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-500 text-sm transition resize-none"
-            ></textarea>
-          </div>
+          <textarea id="bulkTextarea" rows="4" class="field resize-y" placeholder="Oncle Hassan, +212612345678&#10;Kenza Tazi, +212698765432, kenza@example.com"></textarea>
+          <div class="flex justify-end"><button type="button" id="importBulkBtn" class="btn btn-primary">Importer la liste</button></div>
         </div>
 
-        <!-- Right Panel: Live Invitation Card Preview -->
-        <div class="lg:col-span-6 lg:sticky lg:top-24 space-y-4">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span
-                class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
-              ></span>
-              <h2
-                class="text-sm font-bold uppercase tracking-wider text-stone-600"
-              >
-                Aperçu en direct
-              </h2>
+        <div class="panel overflow-hidden">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4">
+            <div class="relative w-full lg:w-72">
+              <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="searchInput" type="search" placeholder="Rechercher un invité..." class="field !pl-9 !py-2" />
             </div>
-            <div
-              id="previewGuestBadge"
-              class="hidden items-center gap-1.5 text-xs bg-amber-100 text-amber-900 px-3 py-1 rounded-full font-medium border border-amber-300"
-            >
-              <i data-lucide="user" class="w-3.5 h-3.5"></i>
-              <span id="previewGuestBadgeText"></span>
-              <button
-                id="clearPreviewGuestBtn"
-                class="ml-1 hover:text-red-700"
-                title="Retirer le nom"
-              >
-                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-          </div>
-
-          <!-- The Printable/Downloadable Card -->
-          <div
-            class="p-2 sm:p-3 bg-white rounded-[2rem] shadow-xl border border-stone-200/80"
-          >
-            <div
-              id="invitationCard"
-              class="invitation-card theme-emerald rounded-[1.5rem] border-[3px] p-5 sm:p-8 shadow-inner"
-            >
-              <div class="pattern-overlay"></div>
-
-              <!-- Inner Decorative Arch Border -->
-              <div
-                id="cardInnerBorder"
-                class="invitation-inner-border rounded-t-[8rem] rounded-b-2xl border border-current/35 px-5 py-8 sm:px-8 sm:py-10 text-center flex flex-col items-center justify-between min-h-[510px]"
-              >
-                <!-- Top Ornamental Crest SVG -->
-                <div class="space-y-3 w-full">
-                  <svg
-                    class="w-16 h-8 mx-auto opacity-85"
-                    viewBox="0 0 100 40"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                  >
-                    <path d="M10 30 Q30 30 50 6 Q70 30 90 30" />
-                    <path d="M25 32 Q50 18 75 32" opacity="0.6" />
-                    <circle cx="50" cy="6" r="2.5" fill="currentColor" />
-                    <circle cx="10" cy="30" r="2" fill="currentColor" />
-                    <circle cx="90" cy="30" r="2" fill="currentColor" />
-                  </svg>
-
-                  <p
-                    id="cardBismillah"
-                    class="font-amiri text-base sm:text-lg tracking-wide opacity-90"
-                  >
-                    بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-                  </p>
-
-                  <p
-                    id="cardHeading"
-                    class="text-[11px] sm:text-xs uppercase tracking-[0.28em] font-semibold opacity-80"
-                  >
-                    Invitation aux Fiançailles
-                  </p>
-                </div>
-
-                <!-- Families & Names -->
-                <div class="my-5 space-y-2 w-full">
-                  <p
-                    id="cardFamilies"
-                    class="text-xs sm:text-sm opacity-80 font-medium"
-                  ></p>
-
-                  <div class="py-2">
-                    <h3
-                      id="cardBride"
-                      class="font-script text-4xl sm:text-5xl leading-tight"
-                    >
-                      Salma Benjelloun
-                    </h3>
-                    <div
-                      class="flex items-center justify-center gap-3 my-1 opacity-75"
-                    >
-                      <span class="h-px w-10 bg-current"></span>
-                      <span id="cardAmpersand" class="font-serif italic text-xl"
-                        >&amp;</span
-                      >
-                      <span class="h-px w-10 bg-current"></span>
-                    </div>
-                    <h3
-                      id="cardGroom"
-                      class="font-script text-4xl sm:text-5xl leading-tight"
-                    >
-                      Youssef El Amrani
-                    </h3>
-                  </div>
-
-                  <!-- Personalized Guest Name on Card -->
-                  <div id="cardGuestWrapper" class="hidden pt-2">
-                    <div
-                      class="inline-block px-4 py-1.5 rounded-full border border-current/40 bg-current/10 text-xs sm:text-sm font-medium"
-                    >
-                      <span id="cardGuestLabel">Spécialement pour :</span>
-                      <span id="cardGuestName" class="font-bold ml-1"></span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Custom Message -->
-                <p
-                  id="cardMessage"
-                  class="text-xs sm:text-sm max-w-md mx-auto leading-relaxed opacity-90 whitespace-pre-line"
-                >
-                  C'est avec une immense joie que nous vous convions à partager
-                  ce moment précieux et à célébrer notre Khotoba entourés de nos
-                  proches.
-                </p>
-
-                <!-- Date, Time & Venue Highlight -->
-                <div
-                  class="mt-6 pt-5 border-t border-current/25 w-full max-w-sm space-y-2.5"
-                >
-                  <div
-                    class="flex items-center justify-center gap-3 text-xs sm:text-sm font-semibold"
-                  >
-                    <span
-                      id="cardDate"
-                      class="px-3 py-1 rounded-lg bg-current/10 border border-current/20"
-                      >Samedi 26 Déc. 2026</span
-                    >
-                    <span
-                      id="cardTime"
-                      class="px-3 py-1 rounded-lg bg-current/10 border border-current/20"
-                      >19:00</span
-                    >
-                  </div>
-                  <p
-                    id="cardVenue"
-                    class="text-xs sm:text-sm opacity-90 font-medium flex items-center justify-center gap-1.5"
-                  >
-                    <i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0"></i>
-                    <span>Villa Les Oliviers, Tanger</span>
-                  </p>
-                </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="filterChips" class="flex flex-wrap gap-1.5">
+                <button class="chip active" data-filter="all">Tous</button>
+                <button class="chip" data-filter="unsent">Non envoyés</button>
+                <button class="chip" data-filter="sent">Envoyés</button>
+                <button class="chip" data-filter="Confirmé">Confirmés</button>
+                <button class="chip" data-filter="Décliné">Déclinés</button>
               </div>
+              <button id="sendAllBtn" class="btn btn-wa !py-2"><i data-lucide="send" class="w-4 h-4"></i>Envoyer à tous</button>
             </div>
           </div>
-
-          <!-- Export Action Buttons -->
-          <div class="grid grid-cols-2 gap-3">
-            <button
-              id="downloadPngBtn"
-              class="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-900 to-emerald-800 hover:from-emerald-800 hover:to-emerald-700 text-amber-50 text-sm font-semibold shadow-md transition active:scale-[0.98]"
-            >
-              <i data-lucide="download" class="w-4 h-4 text-amber-300"></i>
-              Télécharger PNG
-            </button>
-            <button
-              id="copyTextBtn"
-              class="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white hover:bg-amber-50 text-stone-800 border border-amber-300 text-sm font-semibold shadow-sm transition active:scale-[0.98]"
-            >
-              <i data-lucide="copy" class="w-4 h-4 text-amber-600"></i>
-              Copier le texte
-            </button>
+          <div class="guest-head guest-row !border-t-0 !py-2 bg-[#faf8f4] text-[11px] font-bold uppercase tracking-wider text-stone-500">
+            <div>Invité</div><div class="col-contact">Contact</div><div class="col-status">Statut</div><div class="text-right pr-1">Actions</div>
+          </div>
+          <div id="guestList"></div>
+          <div id="emptyState" class="hidden px-6 py-14 text-center">
+            <div class="mx-auto w-12 h-12 rounded-2xl bg-[#f3efe8] flex items-center justify-center mb-3"><i data-lucide="users" class="w-5 h-5 text-stone-500"></i></div>
+            <p class="font-semibold">Aucun invité</p>
+            <p class="text-sm text-stone-500 mt-1">Ajoutez votre premier invité avec le formulaire ci-dessus.</p>
           </div>
         </div>
       </section>
 
-      <!-- Bottom Section: Guest List Manager & One-Click Sending -->
-      <section
-        class="bg-white rounded-3xl shadow-sm border border-amber-200/60 p-5 sm:p-7 space-y-6"
-      >
-        <!-- Header & Stats -->
-        <div
-          class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-stone-100 pb-5"
-        >
-          <div>
-            <h2 class="text-xl font-serif font-bold text-stone-900">
-              Liste des Invités & Envoi Rapide
-            </h2>
-            <p class="text-xs text-stone-500 mt-0.5">
-              Ajoutez vos invités et envoyez une invitation personnalisée via
-              WhatsApp ou Email en un clic.
-            </p>
+      <!-- ============ Onglet Design ============ -->
+      <section id="tab-design" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-7 panel p-5 sm:p-6 space-y-7">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-bold text-lg">Personnaliser</h2>
+              <p class="text-xs text-stone-500 mt-0.5"><span id="saveState">Enregistré automatiquement</span></p>
+            </div>
+            <button id="resetDemoBtn" class="btn btn-ghost !py-2 text-xs"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>Réinitialiser</button>
           </div>
 
-          <!-- Stats Pills -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div
-              class="px-3.5 py-2 rounded-2xl bg-stone-50 border border-stone-200 text-center"
-            >
-              <p class="text-[10px] font-bold uppercase text-stone-500">
-                Total
-              </p>
-              <p
-                id="statTotal"
-                class="text-lg font-bold text-stone-900 leading-tight"
-              >
-                0
-              </p>
+          <div class="space-y-3">
+            <p class="section-title"><i data-lucide="palette" class="w-3.5 h-3.5"></i>Thème</p>
+            <div id="themeSelector" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+          </div>
+
+          <div class="space-y-3">
+            <p class="section-title"><i data-lucide="languages" class="w-3.5 h-3.5"></i>Langue de la carte</p>
+            <div class="seg" id="langSeg">
+              <button data-lang="fr">Français</button>
+              <button data-lang="ar" style="font-family: Cairo, sans-serif">العربية</button>
+              <button data-lang="darija">Darija</button>
             </div>
-            <div
-              class="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-center"
-            >
-              <p class="text-[10px] font-bold uppercase text-emerald-700">
-                Confirmés
-              </p>
-              <p
-                id="statConfirmed"
-                class="text-lg font-bold text-emerald-800 leading-tight"
-              >
-                0
-              </p>
+          </div>
+
+          <div class="space-y-3">
+            <p class="section-title"><i data-lucide="heart" class="w-3.5 h-3.5"></i>Les fiancés</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="field-label" for="brideName">La mariée</label><input id="brideName" class="field" placeholder="Ex : Salma Benjelloun" /></div>
+              <div><label class="field-label" for="groomName">Le marié</label><input id="groomName" class="field" placeholder="Ex : Youssef El Amrani" /></div>
             </div>
-            <div
-              class="px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-center"
-            >
-              <p class="text-[10px] font-bold uppercase text-amber-700">
-                En attente
-              </p>
-              <p
-                id="statPending"
-                class="text-lg font-bold text-amber-800 leading-tight"
-              >
-                0
-              </p>
+            <div><label class="field-label" for="families">Familles <span class="text-stone-400 font-normal">(optionnel)</span></label><input id="families" class="field" placeholder="Ex : Familles Benjelloun & El Amrani" /></div>
+          </div>
+
+          <div class="space-y-3">
+            <p class="section-title"><i data-lucide="calendar-heart" class="w-3.5 h-3.5"></i>La cérémonie</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="field-label" for="eventDate">Date</label><input id="eventDate" type="date" class="field" /></div>
+              <div><label class="field-label" for="eventTime">Heure</label><input id="eventTime" type="time" class="field" /></div>
+              <div><label class="field-label" for="venue">Lieu</label><input id="venue" class="field" placeholder="Ex : Villa Les Oliviers, Tanger" /></div>
+              <div><label class="field-label" for="mapsLink">Lien Google Maps</label><input id="mapsLink" type="url" class="field" placeholder="https://maps.google.com/..." /></div>
             </div>
-            <div
-              class="px-3.5 py-2 rounded-2xl bg-sky-50 border border-sky-200 text-center"
-            >
-              <p class="text-[10px] font-bold uppercase text-sky-700">
-                Envoyés
-              </p>
-              <p
-                id="statSent"
-                class="text-lg font-bold text-sky-800 leading-tight"
-              >
-                0
-              </p>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="section-title"><i data-lucide="message-square-quote" class="w-3.5 h-3.5"></i>Message</p>
+              <div class="flex gap-1.5">
+                <button type="button" data-preset="fr" class="preset-btn chip !py-1">Modèle FR</button>
+                <button type="button" data-preset="ar" class="preset-btn chip !py-1" style="font-family: Cairo, sans-serif">نموذج</button>
+                <button type="button" data-preset="darija" class="preset-btn chip !py-1">Darija</button>
+              </div>
             </div>
+            <textarea id="customMessage" rows="4" class="field resize-none" placeholder="Votre message d'invitation..."></textarea>
           </div>
         </div>
 
-        <!-- Add Guest Form + Bulk Import Toggle -->
-        <div class="space-y-4">
-          <form
-            id="addGuestForm"
-            class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-cream p-4 rounded-2xl border border-amber-200/60"
-          >
-            <div class="sm:col-span-3 space-y-1">
-              <label class="text-[11px] font-bold text-stone-600"
-                >Nom complet *</label
-              >
-              <input
-                id="guestNameInput"
-                type="text"
-                required
-                placeholder="Ex: Laila & Karim"
-                class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50"
-              />
-            </div>
-            <div class="sm:col-span-3 space-y-1">
-              <label class="text-[11px] font-bold text-stone-600"
-                >Téléphone (+212)</label
-              >
-              <input
-                id="guestPhoneInput"
-                type="tel"
-                value="+212 "
-                placeholder="+212 6..."
-                class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50"
-              />
-            </div>
-            <div class="sm:col-span-3 space-y-1">
-              <label class="text-[11px] font-bold text-stone-600"
-                >Email (Optionnel)</label
-              >
-              <input
-                id="guestEmailInput"
-                type="email"
-                placeholder="invite@email.com"
-                class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50"
-              />
-            </div>
-            <div class="sm:col-span-3 flex gap-2">
-              <button
-                type="submit"
-                class="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shadow-sm transition"
-              >
-                <i data-lucide="user-plus" class="w-4 h-4"></i>
-                Ajouter
-              </button>
-              <button
-                type="button"
-                id="toggleBulkBtn"
-                title="Import rapide"
-                class="px-3 py-2.5 rounded-xl bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 text-sm font-semibold transition"
-              >
-                <i data-lucide="list-plus" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </form>
-
-          <!-- Bulk Import Panel -->
-          <div
-            id="bulkPanel"
-            class="hidden p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3"
-          >
-            <div class="flex items-center justify-between">
-              <p class="text-xs font-semibold text-stone-700">
-                Ajout multiple (1 invité par ligne :
-                <code class="bg-white px-1.5 py-0.5 rounded border"
-                  >Nom, +212600000000, email@exemple.com</code
-                >)
-              </p>
-              <button
-                type="button"
-                id="closeBulkBtn"
-                class="text-stone-400 hover:text-stone-700"
-              >
-                <i data-lucide="x" class="w-4 h-4"></i>
-              </button>
-            </div>
-            <textarea
-              id="bulkTextarea"
-              rows="3"
-              placeholder="Oncle Hassan, +212612345678&#10;Kenza Tazi, +212698765432, kenza@example.com"
-              class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50"
-            ></textarea>
-            <div class="flex justify-end">
-              <button
-                type="button"
-                id="importBulkBtn"
-                class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold transition"
-              >
-                Importer la liste
-              </button>
+        <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-3">
+          <div class="flex items-center justify-between">
+            <p class="section-title"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>Aperçu en direct</p>
+            <div id="previewGuestBadge" class="hidden items-center gap-1.5 badge b-amber !pl-2">
+              <span id="previewGuestBadgeText"></span>
+              <button id="clearPreviewGuestBtn" title="Retirer" class="ml-0.5"><i data-lucide="x" class="w-3 h-3"></i></button>
             </div>
           </div>
-        </div>
-
-        <!-- Guest Table / Cards -->
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr
-                class="border-b border-stone-200 text-[11px] font-bold uppercase tracking-wider text-stone-500"
-              >
-                <th class="py-3 px-3">Invité</th>
-                <th class="py-3 px-3">Contact</th>
-                <th class="py-3 px-3">Statut RSVP</th>
-                <th class="py-3 px-3 text-right">Actions personnalisées</th>
-              </tr>
-            </thead>
-            <tbody id="guestListBody" class="divide-y divide-stone-100 text-sm">
-              <!-- Populated by JS -->
-            </tbody>
-          </table>
+          <div id="invitationCard" class="k-card"></div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="downloadPngBtn" class="btn btn-primary"><i data-lucide="download" class="w-4 h-4"></i>Télécharger PNG</button>
+            <button id="copyTextBtn" class="btn btn-ghost"><i data-lucide="copy" class="w-4 h-4"></i>Copier le texte</button>
+          </div>
         </div>
       </section>
     </main>
 
-    <!-- Toast Notification -->
-    <div
-      id="toast"
-      class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-stone-900 text-white text-xs sm:text-sm font-medium shadow-2xl flex items-center gap-2 border border-amber-400/30"
-    >
-      <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400"></i>
-      <span id="toastMessage">Action effectuée</span>
+    <!-- ============ Modal WhatsApp ============ -->
+    <div id="waModal" class="hidden fixed inset-0 z-[70] modal-backdrop flex items-center justify-center p-4">
+      <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-lg">WhatsApp</h3>
+          <button id="waModalClose" class="icon-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div id="waQr" class="flex justify-center"></div>
+        <div id="waModalBody" class="text-sm text-stone-600 leading-relaxed space-y-3"></div>
+        <button id="waLogoutBtn" class="hidden btn w-full bg-red-50 text-red-700 hover:bg-red-100"><i data-lucide="unplug" class="w-4 h-4"></i>Déconnecter WhatsApp</button>
+      </div>
     </div>
 
-    <script>
-      // --- Default State & Presets ---
-      const PRESETS = {
-        fr: {
-          bismillah: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
-          heading: "Invitation aux Fiançailles",
-          guestLabel: "Spécialement pour :",
-          message:
-            "C'est avec une immense joie que nous vous convions à partager ce moment précieux et à célébrer notre Khotoba entourés de nos familles et amis.",
-        },
-        ar: {
-          bismillah: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
-          heading: "دعوة لحضور حفل الخطوبة",
-          guestLabel: "دعوة خاصة إلى:",
-          message:
-            "بكل مشاعر الفرح والسرور، نتشرف بدعوتكم لمشاركتنا فرحة خطوبتنا، راجين من الله أن يديم المودة والرحمة بيننا. حضوركم يزيد فرحتنا بهجة.",
-        },
-        darija: {
-          bismillah: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
-          heading: "Mrahba bikom f lkhotoba dyalna",
-          guestLabel: "Da3wa khassa l:",
-          message:
-            "B'kol farah o soror kan3ardou 3likom bach tcharfouna f l'khotoba dyalna. L'woujoud dyalkom ghad yfarrahna bzaf, mrahba o alf mrahba!",
-        },
-      };
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-6 left-1/2 z-[80] px-4 py-3 rounded-2xl bg-[#1d1a16] text-white text-sm font-medium shadow-2xl flex items-center gap-2 max-w-[92vw]">
+      <span id="toastMessage"></span>
+    </div>
 
-      const DEFAULT_EVENT = {
-        lang: "fr",
-        theme: "emerald",
-        brideName: "Salma Benjelloun",
-        groomName: "Youssef El Amrani",
-        families: "Familles Benjelloun & El Amrani",
-        eventDate: "2026-12-26",
-        eventTime: "19:00",
-        venue: "Villa Les Oliviers, Tanger",
-        mapsLink: "https://maps.google.com/?q=Tangier,Morocco",
-        customMessage: PRESETS.fr.message,
-      };
-
-      // --- Supabase ---
-      const sb = supabase.createClient(
-        window.KHOTOBA_CONFIG.SUPABASE_URL,
-        window.KHOTOBA_CONFIG.SUPABASE_KEY,
-      );
-      let currentUser = null;
-      let eventId = null;
-      let eventData = { ...DEFAULT_EVENT };
-      let guests = [];
-      let previewGuestName = "";
-
-      function esc(v) {
-        return String(v ?? "").replace(/[&<>"']/g, (c) => ({
-          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-        })[c]);
-      }
-
-      const els = {
-        brideName: document.getElementById("brideName"),
-        groomName: document.getElementById("groomName"),
-        families: document.getElementById("families"),
-        eventDate: document.getElementById("eventDate"),
-        eventTime: document.getElementById("eventTime"),
-        venue: document.getElementById("venue"),
-        mapsLink: document.getElementById("mapsLink"),
-        customMessage: document.getElementById("customMessage"),
-        invitationCard: document.getElementById("invitationCard"),
-        cardInnerBorder: document.getElementById("cardInnerBorder"),
-        cardHeading: document.getElementById("cardHeading"),
-        cardFamilies: document.getElementById("cardFamilies"),
-        cardBride: document.getElementById("cardBride"),
-        cardGroom: document.getElementById("cardGroom"),
-        cardMessage: document.getElementById("cardMessage"),
-        cardDate: document.getElementById("cardDate"),
-        cardTime: document.getElementById("cardTime"),
-        cardVenue: document.getElementById("cardVenue"),
-        cardGuestWrapper: document.getElementById("cardGuestWrapper"),
-        cardGuestLabel: document.getElementById("cardGuestLabel"),
-        cardGuestName: document.getElementById("cardGuestName"),
-        previewGuestBadge: document.getElementById("previewGuestBadge"),
-        previewGuestBadgeText: document.getElementById("previewGuestBadgeText"),
-        guestListBody: document.getElementById("guestListBody"),
-        statTotal: document.getElementById("statTotal"),
-        statConfirmed: document.getElementById("statConfirmed"),
-        statPending: document.getElementById("statPending"),
-        statSent: document.getElementById("statSent"),
-      };
-
-      function showToast(msg) {
-        const toast = document.getElementById("toast");
-        document.getElementById("toastMessage").textContent = msg;
-        toast.classList.remove("hidden", "toast-enter");
-        void toast.offsetWidth;
-        toast.classList.add("toast-enter");
-        clearTimeout(window._toastTimer);
-        window._toastTimer = setTimeout(
-          () => toast.classList.add("hidden"),
-          3000,
-        );
-      }
-
-      // Save event details to Supabase (debounced)
-      function saveState() {
-        if (!eventId) return;
-        clearTimeout(window._saveTimer);
-        window._saveTimer = setTimeout(async () => {
-          const { error } = await sb
-            .from("events")
-            .update({ data: eventData, updated_at: new Date().toISOString() })
-            .eq("id", eventId);
-          if (error) showToast("❌ Erreur sauvegarde: " + error.message);
-        }, 600);
-      }
-
-      async function updateGuest(id, fields) {
-        const { error } = await sb.from("guests").update(fields).eq("id", id);
-        if (error) showToast("❌ " + error.message);
-        return !error;
-      }
-
-      function inviteLinkFor(guest) {
-        return `${window.location.origin}/invite.html?id=${guest.id}`;
-      }
-
-      function formatDisplayDate(dateStr, lang) {
-        if (!dateStr) return "";
-        const d = new Date(dateStr + "T12:00:00");
-        const locale = lang === "ar" ? "ar-MA" : "fr-FR";
-        try {
-          return d.toLocaleDateString(locale, {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          });
-        } catch {
-          return dateStr;
-        }
-      }
-
-      function buildPlainMessage(guestName = "") {
-        const preset = PRESETS[eventData.lang] || PRESETS.fr;
-        const dateFormatted = formatDisplayDate(
-          eventData.eventDate,
-          eventData.lang,
-        );
-        const line = "━━━━━━━━━━━━━━━━━━";
-
-        const greeting = guestName
-          ? eventData.lang === "ar"
-            ? `✨ *دعوة خاصة إلى : ${guestName}*\n\n`
-            : `✨ *${preset.guestLabel} ${guestName}*\n\n`
-          : "";
-
-        const mapLine = eventData.mapsLink
-          ? eventData.lang === "ar"
-            ? `\n🗺️ *الموقع على الخريطة :*\n${eventData.mapsLink}`
-            : `\n🗺️ *Localisation (Google Maps) :*\n${eventData.mapsLink}`
-          : "";
-
-        if (eventData.lang === "ar") {
-          return (
-            `_${preset.bismillah}_\n\n` +
-            `${greeting}` +
-            `💍 *${eventData.brideName}  &  ${eventData.groomName}*\n` +
-            (eventData.families ? `_${eventData.families}_\n` : "") +
-            `${line}\n\n` +
-            `${eventData.customMessage}\n\n` +
-            `${line}\n` +
-            `📅 *التاريخ :* ${dateFormatted}\n` +
-            `⏰ *الساعة :* ${eventData.eventTime}\n` +
-            `🏛️ *المكان :* ${eventData.venue}` +
-            `${mapLine}\n` +
-            `${line}`
-          );
-        }
-
-        return (
-          `_${preset.bismillah}_\n\n` +
-          `${greeting}` +
-          `💍 *${eventData.brideName}  &  ${eventData.groomName}*\n` +
-          (eventData.families ? `_${eventData.families}_\n` : "") +
-          `${line}\n\n` +
-          `${eventData.customMessage}\n\n` +
-          `${line}\n` +
-          `📅 *Date :* ${dateFormatted}\n` +
-          `⏰ *Heure :* ${eventData.eventTime}\n` +
-          `🏛️ *Lieu :* ${eventData.venue}` +
-          `${mapLine}\n` +
-          `${line}`
-        );
-      }
-
-      function copyTextFallback(text) {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          document.execCommand("copy");
-          showToast("Message copié dans le presse-papiers !");
-        } catch {
-          showToast("Impossible de copier automatiquement.");
-        }
-        document.body.removeChild(ta);
-      }
-
-      function syncFormFromState() {
-        els.brideName.value = eventData.brideName;
-        els.groomName.value = eventData.groomName;
-        els.families.value = eventData.families;
-        els.eventDate.value = eventData.eventDate;
-        els.eventTime.value = eventData.eventTime;
-        els.venue.value = eventData.venue;
-        els.mapsLink.value = eventData.mapsLink;
-        els.customMessage.value = eventData.customMessage;
-      }
-
-      function renderCard() {
-        const preset = PRESETS[eventData.lang] || PRESETS.fr;
-
-        els.invitationCard.className = `invitation-card theme-${eventData.theme} rounded-[1.5rem] border-[3px] p-5 sm:p-8 shadow-inner`;
-        document.querySelectorAll(".theme-btn").forEach((btn) => {
-          const active = btn.dataset.theme === eventData.theme;
-          btn.classList.toggle("border-amber-500", active);
-          btn.classList.toggle("bg-amber-50/50", active);
-          btn.classList.toggle("border-stone-200", !active);
-        });
-
-        document.querySelectorAll(".lang-btn").forEach((btn) => {
-          const active = btn.dataset.lang === eventData.lang;
-          btn.classList.toggle("bg-white", active);
-          btn.classList.toggle("shadow-sm", active);
-          btn.classList.toggle("text-stone-900", active);
-          btn.classList.toggle("text-stone-500", !active);
-        });
-
-        els.cardInnerBorder.dir = eventData.lang === "ar" ? "rtl" : "ltr";
-        els.cardHeading.textContent = preset.heading;
-        els.cardFamilies.textContent = eventData.families;
-        els.cardBride.textContent = eventData.brideName || "—";
-        els.cardGroom.textContent = eventData.groomName || "—";
-        els.cardMessage.textContent = eventData.customMessage;
-        els.cardDate.textContent = formatDisplayDate(
-          eventData.eventDate,
-          eventData.lang,
-        );
-        els.cardTime.textContent = eventData.eventTime;
-        els.cardVenue.querySelector("span").textContent = eventData.venue;
-        els.cardGuestLabel.textContent = preset.guestLabel;
-
-        if (previewGuestName) {
-          els.cardGuestWrapper.classList.remove("hidden");
-          els.cardGuestName.textContent = previewGuestName;
-          els.previewGuestBadge.classList.remove("hidden");
-          els.previewGuestBadge.classList.add("flex");
-          els.previewGuestBadgeText.textContent = previewGuestName;
-        } else {
-          els.cardGuestWrapper.classList.add("hidden");
-          els.previewGuestBadge.classList.add("hidden");
-          els.previewGuestBadge.classList.remove("flex");
-        }
-      }
-
-      function renderGuests() {
-        els.guestListBody.innerHTML = "";
-        guests.forEach((guest) => {
-          const tr = document.createElement("tr");
-          tr.className = "hover:bg-amber-50/30 transition";
-          tr.innerHTML = `
-            <td class="py-3 px-3 font-semibold text-stone-800">${esc(guest.name)}</td>
-            <td class="py-3 px-3 text-xs text-stone-600">
-              <div>${esc(guest.phone) || "—"}</div>
-              ${guest.email ? `<div class="text-stone-400">${esc(guest.email)}</div>` : ""}
-            </td>
-            <td class="py-3 px-3">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <select data-id="${guest.id}" class="status-select text-xs font-medium px-2.5 py-1 rounded-lg border border-stone-200 bg-white">
-                  <option value="En attente" ${guest.status === "En attente" ? "selected" : ""}>En attente</option>
-                  <option value="Confirmé" ${guest.status === "Confirmé" ? "selected" : ""}>Confirmé</option>
-                  <option value="Décliné" ${guest.status === "Décliné" ? "selected" : ""}>Décliné</option>
-                </select>
-                ${!guest.send_requested && !guest.wa_message_id && guest.wa_error ? `<span title="${esc(guest.wa_error)}" class="text-[10px] font-bold text-red-700 bg-red-50 px-1.5 py-0.5 rounded border border-red-200">❌ Non envoyé</span>` : ""}
-                ${guest.send_requested ? '<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">⏳ En cours</span>' : ""}
-                ${
-                  guest.seen
-                    ? '<span class="text-[10px] font-bold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200">Vu ✓✓</span>'
-                    : guest.sent
-                      ? '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Envoyé ✓</span>'
-                      : ""
-                }
-              </div>
-            </td>
-            <td class="py-3 px-3 text-right">
-              <div class="inline-flex items-center gap-1.5">
-                <button onclick="sendWhatsAppAPI('${guest.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1 transition" title="Envoyer le lien d'invitation via WhatsApp">
-                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                  WhatsApp
-                </button>
-                <button onclick="copyInviteLink('${guest.id}')" class="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 transition" title="Copier le lien d'invitation">
-                  <i data-lucide="link" class="w-3.5 h-3.5"></i>
-                </button>
-                <button onclick="previewForGuest('${guest.id}')" class="p-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 transition" title="Prévisualiser sur la carte">
-                  <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                </button>
-                <button onclick="deleteGuest('${guest.id}')" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 transition" title="Supprimer">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
-            </td>
-          `;
-          els.guestListBody.appendChild(tr);
-        });
-
-        els.statTotal.textContent = guests.length;
-        els.statConfirmed.textContent = guests.filter(
-          (g) => g.status === "Confirmé",
-        ).length;
-        els.statPending.textContent = guests.filter(
-          (g) => g.status === "En attente",
-        ).length;
-        els.statSent.textContent = guests.filter((g) => g.sent).length;
-
-        document.querySelectorAll(".status-select").forEach((sel) => {
-          sel.addEventListener("change", (e) => {
-            const g = guests.find((x) => x.id === e.target.dataset.id);
-            if (g) {
-              g.status = e.target.value;
-              updateGuest(g.id, { status: g.status });
-              renderGuests();
-            }
-          });
-        });
-
-        lucide.createIcons();
-      }
-
-      // --- Envoi via WhatsApp (wa.me) avec lien personnel ---
-      function buildWhatsAppText(guest) {
-        return (
-          `✨ *Invitation Personnelle — Khotoba*\n\n` +
-          `Salam *${guest.name}*,\n\n` +
-          `Vous avez reçu une invitation spéciale de la part de *${eventData.brideName} & ${eventData.groomName}* 💍\n\n` +
-          `👇 *Cliquez sur ce lien pour ouvrir votre invitation, récupérer votre QR Code et confirmer votre présence :*\n` +
-          inviteLinkFor(guest)
-        );
-      }
-
-      // Auto-send via /api/send-invite (WhatsApp API) if configured, else open wa.me
-      let waApiConfigured = null;
-      async function checkWaApi() {
-        if (waApiConfigured !== null) return waApiConfigured;
-        try {
-          const r = await fetch("/api/send-invite");
-          waApiConfigured = r.ok && (await r.json()).configured === true;
-        } catch {
-          waApiConfigured = false;
-        }
-        return waApiConfigured;
-      }
-
-      async function sendWhatsAppAPI(guestId) {
-        const guest = guests.find((g) => g.id === guestId);
-        if (!guest) return;
-        const phone = (guest.phone || "").replace(/[^0-9]/g, "");
-        if (phone.length < 9) {
-          showToast("⚠️ Nemra dyal téléphone naqsa!");
-          return;
-        }
-        if (botOnline()) {
-          if (await updateGuest(guest.id, { send_requested: true, wa_error: null })) {
-            showToast(`⏳ L'invitation ghadi tsift l ${guest.name} mn WhatsApp d bot...`);
-          }
-          return;
-        }
-        if (await checkWaApi()) {
-          showToast(`⏳ Kan-sift l'invitation l ${guest.name}...`);
-          const { data: sess } = await sb.auth.getSession();
-          try {
-            const r = await fetch("/api/send-invite", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${sess.session?.access_token || ""}`,
-              },
-              body: JSON.stringify({ guestId: guest.id }),
-            });
-            const res = await r.json();
-            if (res.success) {
-              guest.sent = true;
-              renderGuests();
-              showToast(`✅ L'invitation t-siftat l ${guest.name}!`);
-            } else {
-              showToast(`❌ Mochkil: ${res.error}`);
-            }
-          } catch {
-            showToast("❌ Erreur de connexion");
-          }
-          return;
-        }
-        const url = `https://wa.me/${phone}?text=${encodeURIComponent(buildWhatsAppText(guest))}`;
-        window.open(url, "_blank");
-        if (!guest.sent) {
-          guest.sent = true;
-          await updateGuest(guest.id, { sent: true, sent_at: new Date().toISOString() });
-          renderGuests();
-        }
-      }
-
-      async function copyInviteLink(guestId) {
-        const guest = guests.find((g) => g.id === guestId);
-        if (!guest) return;
-        const link = inviteLinkFor(guest);
-        try {
-          await navigator.clipboard.writeText(link);
-          showToast("🔗 Lien copié !");
-        } catch {
-          copyTextFallback(link);
-        }
-      }
-
-      // --- Live tracking (Vu + Confirmé / Décliné) via Supabase Realtime ---
-      function subscribeRealtime() {
-        sb.channel("guests-live")
-          .on(
-            "postgres_changes",
-            { event: "*", schema: "public", table: "guests", filter: `event_id=eq.${eventId}` },
-            (payload) => {
-              if (payload.eventType === "DELETE") {
-                guests = guests.filter((g) => g.id !== payload.old.id);
-              } else {
-                const row = payload.new;
-                const old = guests.find((g) => g.id === row.id);
-                if (old && old.status !== row.status && row.status !== "En attente") {
-                  showToast(`📩 ${row.name} : ${row.status}`);
-                }
-                if (old) Object.assign(old, row);
-                else guests.unshift(row);
-              }
-              renderGuests();
-            },
-          )
-          .subscribe();
-      }
-
-      async function loadGuests() {
-        const { data, error } = await sb
-          .from("guests")
-          .select("*")
-          .eq("event_id", eventId)
-          .order("created_at", { ascending: false });
-        if (error) return showToast("❌ " + error.message);
-        guests = data;
-        renderGuests();
-      }
-
-      function previewForGuest(guestId) {
-        const guest = guests.find((g) => g.id === guestId);
-        if (!guest) return;
-        previewGuestName = guest.name;
-        renderCard();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
-
-      async function deleteGuest(guestId) {
-        const g = guests.find((x) => x.id === guestId);
-        if (!g || !confirm(`Supprimer ${g.name} ?`)) return;
-        const { error } = await sb.from("guests").delete().eq("id", guestId);
-        if (error) return showToast("❌ " + error.message);
-        guests = guests.filter((x) => x.id !== guestId);
-        renderGuests();
-      }
-
-      // --- Event Listeners ---
-      [
-        "brideName",
-        "groomName",
-        "families",
-        "eventDate",
-        "eventTime",
-        "venue",
-        "mapsLink",
-        "customMessage",
-      ].forEach((key) => {
-        els[key].addEventListener("input", (e) => {
-          eventData[key] = e.target.value;
-          saveState();
-          renderCard();
-        });
-      });
-
-      document.querySelectorAll(".theme-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          eventData.theme = btn.dataset.theme;
-          saveState();
-          renderCard();
-        });
-      });
-
-      document.querySelectorAll(".lang-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          eventData.lang = btn.dataset.lang;
-          saveState();
-          renderCard();
-        });
-      });
-
-      document.querySelectorAll(".preset-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const lang = btn.dataset.preset;
-          eventData.customMessage = PRESETS[lang].message;
-          els.customMessage.value = eventData.customMessage;
-          saveState();
-          renderCard();
-        });
-      });
-
-      document
-        .getElementById("clearPreviewGuestBtn")
-        .addEventListener("click", () => {
-          previewGuestName = "";
-          renderCard();
-        });
-
-      document
-        .getElementById("downloadPngBtn")
-        .addEventListener("click", async () => {
-          const canvas = await html2canvas(els.invitationCard, {
-            scale: 2,
-            useCORS: true,
-          });
-          const link = document.createElement("a");
-          link.download = `khotoba-${eventData.brideName}-${eventData.groomName}.png`;
-          link.href = canvas.toDataURL("image/png");
-          link.click();
-          showToast("Carte téléchargée en PNG !");
-        });
-
-      document.getElementById("copyTextBtn").addEventListener("click", () => {
-        copyTextFallback(buildPlainMessage(previewGuestName));
-      });
-
-      document
-        .getElementById("addGuestForm")
-        .addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const name = document.getElementById("guestNameInput").value.trim();
-          const phone = document.getElementById("guestPhoneInput").value.trim();
-          const email = document.getElementById("guestEmailInput").value.trim();
-          if (!name) return;
-          const { data, error } = await sb
-            .from("guests")
-            .insert({ event_id: eventId, name, phone: phone === "+212" ? "" : phone, email })
-            .select()
-            .single();
-          if (error) return showToast("❌ " + error.message);
-          if (!guests.some((g) => g.id === data.id)) guests.unshift(data);
-          renderGuests();
-          e.target.reset();
-          document.getElementById("guestPhoneInput").value = "+212 ";
-          showToast("Invité ajouté !");
-        });
-
-      document.getElementById("toggleBulkBtn").addEventListener("click", () => {
-        document.getElementById("bulkPanel").classList.toggle("hidden");
-      });
-      document.getElementById("closeBulkBtn").addEventListener("click", () => {
-        document.getElementById("bulkPanel").classList.add("hidden");
-      });
-      document.getElementById("importBulkBtn").addEventListener("click", async () => {
-        const rows = document
-          .getElementById("bulkTextarea")
-          .value.split("\n")
-          .map((l) => l.trim())
-          .filter(Boolean)
-          .map((line) => {
-            const [name, phone = "", email = ""] = line.split(",").map((s) => s.trim());
-            return { event_id: eventId, name, phone, email };
-          })
-          .filter((r) => r.name);
-        if (!rows.length) return;
-        const { data, error } = await sb.from("guests").insert(rows).select();
-        if (error) return showToast("❌ " + error.message);
-        data.forEach((d) => { if (!guests.some((g) => g.id === d.id)) guests.unshift(d); });
-        renderGuests();
-        document.getElementById("bulkTextarea").value = "";
-        document.getElementById("bulkPanel").classList.add("hidden");
-        showToast(`${data.length} invité(s) importé(s) !`);
-      });
-
-      document.getElementById("resetDemoBtn").addEventListener("click", () => {
-        eventData = { ...DEFAULT_EVENT };
-        saveState();
-        syncFormFromState();
-        renderCard();
-        showToast("Formulaire réinitialisé.");
-      });
-
-      // --- Auth ---
-      let authMode = "login";
-      const authScreen = document.getElementById("authScreen");
-      const authMsg = document.getElementById("authMsg");
-      document.getElementById("authToggle").addEventListener("click", () => {
-        authMode = authMode === "login" ? "signup" : "login";
-        document.getElementById("authTitle").textContent =
-          authMode === "login" ? "Connexion" : "Créer un compte";
-        document.getElementById("authSubmit").textContent =
-          authMode === "login" ? "Se connecter" : "Créer le compte";
-        document.getElementById("authToggle").textContent =
-          authMode === "login" ? "Pas de compte ? Créer un compte" : "Déjà un compte ? Se connecter";
-        authMsg.textContent = "";
-      });
-      document.getElementById("authForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const email = document.getElementById("authEmail").value.trim();
-        const password = document.getElementById("authPassword").value;
-        authMsg.textContent = "⏳ ...";
-        const fn = authMode === "login" ? sb.auth.signInWithPassword : sb.auth.signUp;
-        const { data, error } = await fn.call(sb.auth, {
-          email,
-          password,
-          options: { emailRedirectTo: window.location.origin },
-        });
-        if (error) return (authMsg.textContent = "❌ " + error.message);
-        if (authMode === "signup" && !data.session)
-          authMsg.textContent = "📧 Vérifiez votre email pour confirmer le compte, puis connectez-vous.";
-      });
-      document.getElementById("logoutBtn").addEventListener("click", async () => {
-        await sb.auth.signOut();
-        location.reload();
-      });
-
-      // --- Connect WhatsApp (Green-API) with a pairing code ---
-      async function authHeader() {
-        const { data } = await sb.auth.getSession();
-        return { Authorization: `Bearer ${data.session?.access_token || ""}` };
-      }
-      // --- Local WhatsApp bot (bot/ on the PC, QR scan) ---
-      let botRow = null;
-      function botOnline() {
-        return (
-          botRow &&
-          botRow.state === "authorized" &&
-          Date.now() - new Date(botRow.last_seen).getTime() < 45000
-        );
-      }
-      function renderBotState() {
-        const el = document.getElementById("waState");
-        const fresh = botRow && Date.now() - new Date(botRow.last_seen).getTime() < 45000;
-        if (botOnline()) el.textContent = "WhatsApp ✅";
-        else if (fresh && botRow.state === "qr") el.textContent = "Scanner QR";
-        else el.textContent = "Bot offline";
-        if (!document.getElementById("waModal").classList.contains("hidden")) renderWaModal();
-      }
-      function renderWaModal() {
-        const body = document.getElementById("waModalBody");
-        const qrEl = document.getElementById("waQr");
-        qrEl.innerHTML = "";
-        document.getElementById("waLogoutBtn").classList.toggle("hidden", !botOnline());
-        const fresh = botRow && Date.now() - new Date(botRow.last_seen).getTime() < 45000;
-        if (botOnline()) {
-          body.innerHTML = `✅ WhatsApp connecté${botRow.phone ? ` (<b>+${esc(botRow.phone)}</b>)` : ""}.<br/>Les invitations partent automatiquement de ce numéro.`;
-        } else if (fresh && botRow.state === "qr" && botRow.qr) {
-          body.innerHTML = "Sur le téléphone du client : WhatsApp › ⋮ › <b>Appareils connectés</b> › <b>Connecter un appareil</b>, puis scannez :";
-          new QRCode(qrEl, { text: botRow.qr, width: 220, height: 220 });
-        } else {
-          body.innerHTML = "Le bot n'est pas lancé. Sur le PC, dans le dossier <code>bot</code> :<br/><code>npm install</code> puis <code>npm start</code>.<br/>Le QR s'affichera ici automatiquement.";
-        }
-      }
-      async function loadBot() {
-        const { data } = await sb.from("wa_bot").select("*").maybeSingle();
-        botRow = data;
-        renderBotState();
-        sb.channel("bot-live")
-          .on("postgres_changes", { event: "*", schema: "public", table: "wa_bot" }, (p) => {
-            botRow = p.new && p.new.owner ? p.new : botRow;
-            renderBotState();
-          })
-          .subscribe();
-        setInterval(renderBotState, 15000);
-      }
-      document.getElementById("waConnectBtn").addEventListener("click", () => {
-        renderWaModal();
-        document.getElementById("waModal").classList.remove("hidden");
-      });
-      document.getElementById("waLogoutBtn").addEventListener("click", async () => {
-        if (!confirm("Déconnecter ce WhatsApp du bot ?")) return;
-        const { error } = await sb.from("wa_bot").update({ command: "logout" }).eq("owner", currentUser.id);
-        if (error) return showToast("❌ " + error.message);
-        showToast("🔌 Déconnexion en cours... un nouveau QR va s'afficher.");
-      });
-      document.getElementById("waModalClose").addEventListener("click", () => {
-        document.getElementById("waModal").classList.add("hidden");
-      });
-
-      async function loadOrCreateEvent() {
-        let { data, error } = await sb.from("events").select("*").maybeSingle();
-        if (error) return showToast("❌ " + error.message);
-        if (!data) {
-          const res = await sb.from("events").insert({ data: DEFAULT_EVENT }).select().single();
-          if (res.error) return showToast("❌ " + res.error.message);
-          data = res.data;
-        }
-        eventId = data.id;
-        eventData = { ...DEFAULT_EVENT, ...(data.data || {}) };
-      }
-
-      async function startApp(user) {
-        if (currentUser) return;
-        currentUser = user;
-        authScreen.classList.add("hidden");
-        document.getElementById("userEmail").textContent = user.email;
-        document.getElementById("userBox").classList.remove("hidden");
-        document.getElementById("userBox").classList.add("flex");
-        await loadOrCreateEvent();
-        syncFormFromState();
-        renderCard();
-        await loadGuests();
-        subscribeRealtime();
-        loadBot();
-      }
-
-      // Init
-      syncFormFromState();
-      renderCard();
-      renderGuests();
-      sb.auth.getSession().then(({ data }) => {
-        if (data.session) startApp(data.session.user);
-        else authScreen.classList.remove("hidden");
-      });
-      sb.auth.onAuthStateChange((_evt, session) => {
-        if (session) startApp(session.user);
-      });
-    </script>
+    <script type="module" src="/assets/js/dashboard.js"></script>
   </body>
 </html>

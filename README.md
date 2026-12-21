@@ -12,13 +12,28 @@ Créateur d'invitations de fiançailles marocaines (FR / العربية / Darija
 4. Bouton **WhatsApp** → ouvre WhatsApp avec le message + lien personnel `invite.html?id=<uuid>`.
 5. L'invité ouvre le lien → statut **Vu ✓✓**, il confirme / décline → le tableau se met à jour en direct.
 
+## Structure
+```
+public/                  site statique (Vercel)
+  index.html             dashboard (connexion, invités, design)
+  invite.html            page invité (ouverture animée, RSVP, QR)
+  assets/css/            tailwind.css (généré), app.css, card.css, invite.css
+  assets/js/             config.js, shared.js (Supabase + carte), dashboard.js, invite.js
+  assets/vendor/         supabase-js, lucide, html2canvas, qrcode, confetti (servis en local)
+api/                     fonctions Vercel (envoi WhatsApp via API, webhook)
+bot/                     bot WhatsApp (Baileys, scan QR) — hébergé sur Railway
+supabase/schema.sql      tables, RLS, fonctions
+src/tailwind.css         entrée Tailwind
+```
+
 ## Local
 ```bash
-npm run dev   # http://localhost:3000
+npm run dev         # http://localhost:3000
+npm run build:css   # régénère public/assets/css/tailwind.css après modif des classes
 ```
 
 ## Config
-`public/config.js` contient l'URL Supabase + la clé *publishable* (publique, protégée par RLS).
+`public/assets/js/config.js` contient l'URL Supabase + la clé *publishable* (publique, protégée par RLS).
 
 ## Envoi automatique WhatsApp
 `api/send-invite.js` (fonction Vercel) envoie l'invitation sans ouvrir WhatsApp, si l'une de ces configs est dans *Vercel › Settings › Environment Variables* :
@@ -34,7 +49,7 @@ Green-API › instance › Settings : `webhookUrl = https://khotoba-invite.verce
 ## Bot WhatsApp local (scan QR, recommandé)
 Envoi 100% automatique depuis le numéro du client, avec **Vu ✓✓** (ticks bleus) et réponses **1 / 2**.
 
-Sur un PC (Windows/Mac/Linux, Node 18+), PC allumé pendant l'envoi :
+Hébergé sur **Railway** (dossier `bot/`, Dockerfile, volume sur `/app/.wwebjs_auth` pour garder la session). En local (Node 20+) :
 ```bash
 cd bot
 copy .env.example .env      # (ou cp) puis mettre email + mot de passe du site

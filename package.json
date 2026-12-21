@@ -2,8 +2,9 @@
   "name": "khotoba-invite-studio",
   "version": "2.0.0",
   "private": true,
-  "description": "Khotoba Invite Studio — invitations de fiançailles marocaines (Supabase + Vercel)",
+  "description": "Khotoba Invite Studio \u2014 invitations de fian\u00e7ailles marocaines (Supabase + Vercel)",
   "scripts": {
-    "dev": "npx --yes serve public -l 3000"
+    "dev": "npx --yes serve public -l 3000",
+    "build:css": "npx --yes tailwindcss@3 -c tailwind.config.js -i src/tailwind.css -o public/assets/css/tailwind.css --minify"
   }
 }
