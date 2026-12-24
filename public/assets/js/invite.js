@@ -1,6 +1,7 @@
 // Page invité: ouverture animée (enveloppe + sceau), carte, compte à rebours, QR, RSVP.
 /* global confetti, QRCode, html2canvas */
 import { sb, DEFAULT_EVENT, renderCard } from "./shared.js";
+import { mountDoor } from "./door.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -15,6 +16,7 @@ const T = {
     rsvpTitle: "Serez-vous des nôtres ?", yes: "Je serai là ✨", no: "Je ne pourrai pas",
     confirmed: "Merci ! Votre présence est confirmée ✨", declined: "Merci pour votre réponse 🙏",
     sending: "Envoi…", error: "Une erreur est survenue, réessayez.", notFound: "Invitation introuvable.",
+    doorTap: "Touchez la porte pour l'ouvrir", downloadPass: "Télécharger mon pass (QR)",
     download: "Télécharger l'invitation", preview: "Aperçu — les réponses ne sont pas enregistrées",
   },
   ar: {
@@ -24,6 +26,7 @@ const T = {
     rsvpTitle: "هل ستشاركنا فرحتنا؟", yes: "سأحضر بإذن الله ✨", no: "أعتذر عن الحضور",
     confirmed: "شكراً! تم تأكيد حضوركم ✨", declined: "شكراً على ردكم 🙏",
     sending: "جارٍ الإرسال…", error: "حدث خطأ، حاول مرة أخرى.", notFound: "الدعوة غير موجودة.",
+    doorTap: "المس الباب لفتحه", downloadPass: "تحميل بطاقة الدخول",
     download: "تحميل الدعوة", preview: "معاينة — لا يتم حفظ الردود",
   },
   darija: {
@@ -33,6 +36,7 @@ const T = {
     rsvpTitle: "Wach ghadi tji m3ana ?", yes: "Ah, ghadi nji ✨", no: "Smahli, ma n9derch",
     confirmed: "Choukran! T-confirma l7odour dyalk ✨", declined: "Choukran 3la jawab dyalk 🙏",
     sending: "Kan-sift…", error: "Kayn chi mochkil, 3awd jreb.", notFound: "Had l invitation ma kaynach.",
+    doorTap: "Brk 3la lbab bach y7l", downloadPass: "Telecharger l pass (QR)",
     download: "Telecharger l invitation", preview: "Aperçu — l jawab ma kayt-sjelch",
   },
 };
@@ -167,6 +171,33 @@ function gold() {
   return [s.getPropertyValue("--seal1").trim(), s.getPropertyValue("--seal2").trim(), "#ffffff", s.getPropertyValue("--gold").trim()];
 }
 
+function celebrate() {
+  const colors = gold();
+  confetti({ particleCount: 120, spread: 100, startVelocity: 38, origin: { y: 0.35 }, colors, shapes: ["circle", "square"] });
+  setTimeout(() => {
+    confetti({ particleCount: 60, angle: 60, spread: 60, origin: { x: 0, y: 0.7 }, colors });
+    confetti({ particleCount: 60, angle: 120, spread: 60, origin: { x: 1, y: 0.7 }, colors });
+  }, 350);
+}
+
+// Ouverture "Porte marocaine": la scène est en haut de la page, le reste apparaît après le texte
+function startDoor() {
+  const content = $("content");
+  content.classList.add("porte");
+  $("intro").hidden = true;
+  document.querySelector('#downloadBtn [data-t="download"]').dataset.t = "downloadPass";
+  applyText();
+  document.querySelectorAll("#content .panel").forEach((el, i) => (el.style.transitionDelay = `${0.15 + i * 0.12}s`));
+  mountDoor($("doorHost"), ev, guest.name, {
+    hint: t.doorTap,
+    onDone: () => {
+      document.body.classList.remove("locked");
+      content.classList.add("show");
+      confetti({ particleCount: 70, spread: 80, startVelocity: 30, origin: { y: 0.4 }, colors: gold() });
+    },
+  });
+}
+
 function openInvitation() {
   if (opened) return;
   opened = true;
@@ -181,12 +212,7 @@ function openInvitation() {
     intro.classList.add("gone");
     document.body.classList.remove("locked");
     $("content").classList.add("show");
-    const colors = gold();
-    confetti({ particleCount: 120, spread: 100, startVelocity: 38, origin: { y: 0.35 }, colors, shapes: ["circle", "square"] });
-    setTimeout(() => {
-      confetti({ particleCount: 60, angle: 60, spread: 60, origin: { x: 0, y: 0.7 }, colors });
-      confetti({ particleCount: 60, angle: 120, spread: 60, origin: { x: 1, y: 0.7 }, colors });
-    }, 350);
+    celebrate();
   }, 2350);
 }
 
@@ -221,7 +247,8 @@ $("rsvpNo").addEventListener("click", () => sendRsvp("Décliné"));
 // ---------------- Téléchargement ----------------
 $("downloadBtn").addEventListener("click", async () => {
   const bg = getComputedStyle(document.body).getPropertyValue("--page").trim();
-  const canvas = await html2canvas($("captureArea"), { scale: 2, useCORS: true, backgroundColor: bg });
+  const target = ev.opening === "porte" ? $("passPanel") : $("captureArea");
+  const canvas = await html2canvas(target, { scale: 2, useCORS: true, backgroundColor: bg });
   const a = document.createElement("a");
   a.download = `invitation-${(guest.name || "khotoba").replace(/\s+/g, "_")}.png`;
   a.href = canvas.toDataURL("image/png");
@@ -246,6 +273,7 @@ $("downloadBtn").addEventListener("click", async () => {
     document.querySelector(".intro-hint").style.display = "none";
     return;
   }
-  $("intro").hidden = false;
+  if (ev.opening === "porte") startDoor();
+  else $("intro").hidden = false;
   setInterval(tickCountdown, 1000);
 })();
