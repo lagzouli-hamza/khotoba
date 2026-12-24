@@ -50,7 +50,7 @@ export const DEFAULT_EVENT = {
   venue: "Villa Les Oliviers, Tanger",
   mapsLink: "https://maps.google.com/?q=Tangier,Morocco",
   customMessage: PRESETS.fr.message,
-  opening: "envelope", // "envelope" | "porte"
+  opening: "porte", // "porte" (par défaut) | "envelope"
   doorLook: "", // couleurs de la porte: "" (selon le thème) | "creme" | "vert" | "rose"
 };
 
