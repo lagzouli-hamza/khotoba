@@ -284,3 +284,49 @@ body[dir="rtl"] .i18n, body[dir="rtl"] .panel-title { font-family: "Cairo", sans
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
 }
 [hidden] { display: none !important; }
+
+/* ---------- Ouverture "Porte marocaine" ---------- */
+.door-stage {
+  --d-wall: #f3e4d3; --d-wall2: #e3cbb2; --d-hi: #fffaf2; --d-sh: #b8977a; --d-ink: #54301f; --d-acc: #96231f; --d-cloth: #ead6bd; --d-cloth2: #cfae8b;
+  position: relative;
+  width: min(100%, calc((100vh - 32px) * 0.5625));
+  aspect-ratio: 9 / 16;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--d-wall);
+  perspective: 1500px;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  outline: none;
+}
+.door-stage[data-look="vert"] { --d-wall: #dfe6d6; --d-wall2: #bccdb6; --d-hi: #fafdf3; --d-sh: #7f9880; --d-ink: #233c31; --d-acc: #0f5a43; --d-cloth: #d3dfc8; --d-cloth2: #93ae93; }
+.door-stage[data-look="rose"] { --d-wall: #f6dcd6; --d-wall2: #e5b9b2; --d-hi: #fff6f2; --d-sh: #bb8580; --d-ink: #5b2632; --d-acc: #a02350; --d-cloth: #f0c9c2; --d-cloth2: #d1948f; }
+.door-stage:focus-visible { box-shadow: 0 0 0 3px var(--gold), 0 30px 60px -20px rgba(0, 0, 0, 0.55); }
+.door-stage svg { position: absolute; top: 0; height: 100%; display: block; }
+.door-scene { left: 0; width: 100%; }
+.door-leaf { width: 50%; backface-visibility: hidden; }
+.door-l { left: 0; transform-origin: 0 50%; }
+.door-r { right: 0; transform-origin: 100% 50%; }
+.door-hint {
+  position: absolute;
+  left: 50%; bottom: 7%;
+  transform: translateX(-50%);
+  padding: 9px 18px;
+  border-radius: 99px;
+  background: rgba(40, 20, 8, 0.55);
+  color: #fff3dd;
+  font: 600 13px "Plus Jakarta Sans", sans-serif;
+  white-space: nowrap;
+  backdrop-filter: blur(4px);
+  animation: hint 2.2s ease-in-out infinite;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+.door-stage.is-open .door-hint { opacity: 0; animation: none; }
+.door-stage.is-open { cursor: default; }
+
+#content.porte { opacity: 1; visibility: visible; }
+#content.porte .k-card { display: none; }
+#content.porte #doorHost { display: block; }
+#doorHost { display: none; }

@@ -1,6 +1,6 @@
 // Dashboard — Khotoba Invite Studio
 /* global lucide, html2canvas, QRCode */
-import { sb, esc, PRESETS, THEMES, DEFAULT_EVENT, BISMILLAH, formatDate, renderCard } from "./shared.js";
+import { sb, esc, PRESETS, THEMES, OPENINGS, DEFAULT_EVENT, BISMILLAH, formatDate, renderCard } from "./shared.js";
 
 const $ = (id) => document.getElementById(id);
 const FIELDS = ["brideName", "groomName", "families", "eventDate", "eventTime", "venue", "mapsLink", "customMessage"];
@@ -63,6 +63,15 @@ function renderEditor() {
       <p class="text-[11px] text-stone-500 truncate">${t.sub}</p>
     </button>`).join("");
   document.querySelectorAll("#langSeg button").forEach((b) => b.classList.toggle("active", b.dataset.lang === eventData.lang));
+  const opening = eventData.opening || "envelope";
+  $("openingSelector").innerHTML = OPENINGS.map((o) => `
+    <button type="button" class="theme-opt flex items-center gap-3 ${o.id === opening ? "active" : ""}" data-opening="${o.id}">
+      <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:#f3efe8"><i data-lucide="${o.id === "porte" ? "door-open" : "mail-open"}" class="w-5 h-5 text-[#8a6a2a]"></i></span>
+      <span class="min-w-0"><span class="block text-[13px] font-bold">${o.name}</span><span class="block text-[11.5px] text-stone-500">${o.sub}</span></span>
+    </button>`).join("");
+  $("doorLookRow").classList.toggle("hidden", opening !== "porte");
+  document.querySelectorAll("#doorLookSeg button").forEach((b) => b.classList.toggle("active", b.dataset.look === (eventData.doorLook || "")));
+  icons();
 }
 
 function renderPreview() {
@@ -379,6 +388,22 @@ $("themeSelector").addEventListener("click", (e) => {
   saveState();
   renderEditor();
   renderPreview();
+});
+
+$("openingSelector").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-opening]");
+  if (!b) return;
+  eventData.opening = b.dataset.opening;
+  saveState();
+  renderEditor();
+});
+
+$("doorLookSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-look]");
+  if (!b) return;
+  eventData.doorLook = b.dataset.look;
+  saveState();
+  renderEditor();
 });
 
 $("langSeg").addEventListener("click", (e) => {
