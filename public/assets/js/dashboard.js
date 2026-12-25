@@ -6,10 +6,18 @@ const $ = (id) => document.getElementById(id);
 const FIELDS = ["brideName", "groomName", "families", "eventDate", "eventTime", "venue", "mapsLink", "customMessage"];
 const BOT_FRESH_MS = 45000;
 
+const KINDS = {
+  henna: { label: "Nhar l7enna", icon: "🚪", sub: "Porte marocaine", opening: "porte" },
+  khotoba: { label: "Nhar lkhotoba", icon: "💌", sub: "Enveloppe & sceau", opening: "envelope" },
+};
+
 let currentUser = null;
 let eventId = null;
-let eventData = { ...DEFAULT_EVENT };
+let kind = localStorage.getItem("khotoba_kind") || "henna";
+const invitations = {}; // kind -> { id, data }
+let eventData = { ...DEFAULT_EVENT }; // = invitations[kind].data
 let guests = [];
+let sends = [];
 let previewGuestName = "";
 let botRow = null;
 let filter = "all";
@@ -31,28 +39,45 @@ function saveState() {
   if (!eventId) return;
   $("saveState").textContent = "Enregistrement…";
   clearTimeout(saveState._t);
+  const inv = invitations[kind];
+  if (!inv) return;
   saveState._t = setTimeout(async () => {
-    const { error } = await sb.from("events").update({ data: eventData, updated_at: new Date().toISOString() }).eq("id", eventId);
+    const { error } = await sb.from("invitations").update({ data: inv.data, updated_at: new Date().toISOString() }).eq("id", inv.id);
     $("saveState").textContent = error ? "Erreur d'enregistrement" : "Enregistré automatiquement";
     if (error) toast("❌ " + error.message);
   }, 600);
 }
 
-async function updateGuest(id, fields) {
-  const { error } = await sb.from("guests").update(fields).eq("id", id);
-  if (error) toast("❌ " + error.message);
-  return !error;
+const sendLink = (sendId) => `${location.origin}/invite.html?s=${sendId}`;
+function cleanPhone(p) {
+  let d = String(p || "").replace(/[^0-9]/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("2120")) d = "212" + d.slice(4);
+  if (d.length === 10 && d.startsWith("0")) d = "212" + d.slice(1);
+  return d;
 }
-
-const inviteLinkFor = (g) => `${location.origin}/invite.html?id=${g.id}`;
-const cleanPhone = (p) => String(p || "").replace(/[^0-9]/g, "");
+// Dernier envoi d'une invitation (kind) à un invité
+function lastSend(guestId, k = kind) {
+  let best = null;
+  for (const x of sends) {
+    if (x.guest_id !== guestId || x.kind !== k) continue;
+    if (!best || new Date(x.created_at) > new Date(best.created_at)) best = x;
+  }
+  return best;
+}
 const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
 // ---------------- Rendu: en-tête + carte ----------------
+function renderKind() {
+  document.querySelectorAll("#kindSwitch button").forEach((b) => b.classList.toggle("active", b.dataset.kind === kind));
+  $("eventKicker").textContent = `Invitation · ${KINDS[kind].label}`;
+}
+
 function renderHeader() {
+  renderKind();
   $("eventTitle").textContent = `${eventData.brideName || "—"} & ${eventData.groomName || "—"}`;
   $("eventSubtitle").textContent = [formatDate(eventData.eventDate, "fr"), eventData.eventTime, eventData.venue].filter(Boolean).join(" · ");
-  localStorage.setItem("khotoba_preview", JSON.stringify(eventData));
+  localStorage.setItem("khotoba_preview", JSON.stringify({ ...eventData, kind }));
 }
 
 function renderEditor() {
@@ -86,13 +111,13 @@ function syncForm() {
 }
 
 // ---------------- Rendu: invités ----------------
-function statusBadges(g) {
+function statusBadges(x) {
+  if (!x) return '<span class="badge b-gray">Non envoyé</span>';
   const out = [];
-  if (g.send_requested) out.push('<span class="badge b-amber b-pulse">Envoi en cours</span>');
-  else if (g.wa_error && !g.wa_message_id && !g.sent) out.push(`<span class="badge b-red" title="${esc(g.wa_error)}">Échec d'envoi</span>`);
-  if (g.seen) out.push('<span class="badge b-blue">Vu ✓✓</span>');
-  else if (g.sent) out.push('<span class="badge b-green">Envoyé ✓</span>');
-  else if (!g.send_requested && !g.wa_error) out.push('<span class="badge b-gray">Non envoyé</span>');
+  if (x.send_requested) out.push('<span class="badge b-amber b-pulse">Envoi en cours</span>');
+  else if (x.wa_error && !x.sent) out.push(`<span class="badge b-red" title="${esc(x.wa_error)}">Échec d'envoi</span>`);
+  if (x.seen) out.push('<span class="badge b-blue">Vu ✓✓</span>');
+  else if (x.sent) out.push('<span class="badge b-green">Envoyé ✓</span>');
   return out.join("");
 }
 
@@ -100,16 +125,17 @@ function visibleGuests() {
   const q = search.toLowerCase();
   return guests.filter((g) => {
     if (q && !`${g.name} ${g.phone} ${g.email}`.toLowerCase().includes(q)) return false;
-    if (filter === "unsent") return !g.sent;
-    if (filter === "sent") return g.sent;
-    if (filter === "Confirmé" || filter === "Décliné") return g.status === filter;
+    const x = lastSend(g.id);
+    if (filter === "unsent") return !x?.sent;
+    if (filter === "sent") return !!x?.sent;
+    if (filter === "Confirmé" || filter === "Décliné") return x?.status === filter;
     return true;
   });
 }
 
 function renderGuests() {
   const list = visibleGuests();
-  $("guestList").innerHTML = list.map((g) => `
+  $("guestList").innerHTML = list.map((g) => { const x = lastSend(g.id); return `
     <div class="guest-row" data-id="${g.id}">
       <div class="flex items-center gap-3 min-w-0">
         <span class="avatar">${esc(initials(g.name))}</span>
@@ -123,20 +149,20 @@ function renderGuests() {
         ${g.email ? `<p class="truncate text-xs text-stone-400">${esc(g.email)}</p>` : ""}
       </div>
       <div class="col-status flex flex-wrap items-center gap-1.5">
-        <select class="rsvp-select" data-action="status">
-          ${["En attente", "Confirmé", "Décliné"].map((s) => `<option ${g.status === s ? "selected" : ""}>${s}</option>`).join("")}
+        <select class="rsvp-select" data-action="status" ${x ? "" : "disabled"} title="${x ? "" : "Pas encore envoyé"}">
+          ${["En attente", "Confirmé", "Décliné"].map((st) => `<option ${(x?.status || "En attente") === st ? "selected" : ""}>${st}</option>`).join("")}
         </select>
-        ${statusBadges(g)}
+        ${statusBadges(x)}
       </div>
       <div class="flex items-center justify-end gap-1">
-        <button class="btn btn-wa !px-3 !py-2 !text-[13px]" data-action="send" ${g.send_requested ? "disabled" : ""} title="Envoyer l'invitation par WhatsApp">
-          <i data-lucide="send" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">${g.sent ? "Renvoyer" : "Envoyer"}</span>
+        <button class="btn btn-wa !px-3 !py-2 !text-[13px]" data-action="send" ${x?.send_requested ? "disabled" : ""} title="Envoyer l'invitation par WhatsApp">
+          <i data-lucide="send" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">${x?.sent ? "Renvoyer" : "Envoyer"}</span>
         </button>
-        <button class="icon-btn" data-action="copy" title="Copier le lien"><i data-lucide="link" class="w-4 h-4"></i></button>
+        <button class="icon-btn" data-action="copy" ${x ? "" : 'disabled style="opacity:.35"'} title="${x ? "Copier le lien envoyé" : "Pas encore envoyé"}"><i data-lucide="link" class="w-4 h-4"></i></button>
         <button class="icon-btn" data-action="preview" title="Aperçu sur la carte"><i data-lucide="eye" class="w-4 h-4"></i></button>
         <button class="icon-btn danger" data-action="delete" title="Supprimer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
       </div>
-    </div>`).join("");
+    </div>`; }).join("");
 
   $("emptyState").classList.toggle("hidden", list.length > 0);
   const filtered = guests.length > 0;
@@ -147,10 +173,11 @@ function renderGuests() {
 
   $("statTotal").textContent = guests.length;
   $("tabGuestCount").textContent = guests.length;
-  $("statSent").textContent = guests.filter((g) => g.sent).length;
-  $("statSeen").textContent = guests.filter((g) => g.seen).length;
-  $("statConfirmed").textContent = guests.filter((g) => g.status === "Confirmé").length;
-  $("statDeclined").textContent = guests.filter((g) => g.status === "Décliné").length;
+  const latest = guests.map((g) => lastSend(g.id)).filter(Boolean);
+  $("statSent").textContent = latest.filter((x) => x.sent).length;
+  $("statSeen").textContent = latest.filter((x) => x.seen).length;
+  $("statConfirmed").textContent = latest.filter((x) => x.status === "Confirmé").length;
+  $("statDeclined").textContent = latest.filter((x) => x.status === "Décliné").length;
   icons();
 }
 
@@ -159,64 +186,90 @@ function botOnline() {
   return botRow && botRow.state === "authorized" && Date.now() - new Date(botRow.last_seen).getTime() < BOT_FRESH_MS;
 }
 
-function buildWhatsAppText(g) {
+function buildWhatsAppText(g, sendId, data, k) {
+  const title = k === "henna" ? "Soirée du Henné" : "Khotoba";
   return (
-    `✨ *Invitation Personnelle — Khotoba*\n\n` +
+    `✨ *Invitation Personnelle — ${title}*\n\n` +
     `Salam *${g.name}*,\n\n` +
-    `Vous avez reçu une invitation spéciale de la part de *${eventData.brideName} & ${eventData.groomName}* 💍\n\n` +
+    `Vous avez reçu une invitation spéciale de la part de *${data.brideName} & ${data.groomName}* 💍\n\n` +
     `👇 *Cliquez sur ce lien pour ouvrir votre invitation, récupérer votre QR Code et confirmer votre présence :*\n` +
-    inviteLinkFor(g)
+    sendLink(sendId)
   );
 }
 
-let waApiConfigured = null;
-async function checkWaApi() {
-  if (waApiConfigured !== null) return waApiConfigured;
-  try {
-    const r = await fetch("/api/send-invite");
-    waApiConfigured = r.ok && (await r.json()).configured === true;
-  } catch {
-    waApiConfigured = false;
-  }
-  return waApiConfigured;
+// ---------- Fenêtre d'envoi: 1) invitation 2) contacts ----------
+let sendKind = kind;
+const picked = new Set();
+let sendQuery = "";
+
+function openSendModal(preselect = null) {
+  sendKind = kind;
+  picked.clear();
+  if (preselect) picked.add(preselect);
+  sendQuery = "";
+  $("sendSearch").value = "";
+  renderSendModal();
+  $("sendModal").classList.remove("hidden");
 }
 
-async function sendInvite(g) {
-  if (cleanPhone(g.phone).length < 9) return toast("⚠️ Numéro de téléphone incomplet");
-
-  // 1) Bot WhatsApp (QR) -> file d'attente dans Supabase
-  if (botOnline()) {
-    if (await updateGuest(g.id, { send_requested: true, wa_error: null })) toast(`⏳ Envoi à ${g.name} en cours…`);
-    return;
-  }
-  // 2) API WhatsApp (Vercel)
-  if (await checkWaApi()) {
-    const { data: s } = await sb.auth.getSession();
-    try {
-      const r = await fetch("/api/send-invite", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session?.access_token || ""}` },
-        body: JSON.stringify({ guestId: g.id }),
-      });
-      const res = await r.json();
-      toast(res.success ? `✅ Invitation envoyée à ${g.name}` : `❌ ${res.error}`);
-    } catch {
-      toast("❌ Erreur de connexion");
-    }
-    return;
-  }
-  // 3) Fallback: ouvrir WhatsApp
-  window.open(`https://wa.me/${cleanPhone(g.phone)}?text=${encodeURIComponent(buildWhatsAppText(g))}`, "_blank");
-  if (!g.sent) await updateGuest(g.id, { sent: true, sent_at: new Date().toISOString() });
+function renderSendModal() {
+  $("sendKind").innerHTML = Object.entries(KINDS).map(([k, v]) => {
+    const d = invitations[k]?.data || {};
+    return `<button type="button" class="kind-card ${k === sendKind ? "active" : ""}" data-kind="${k}">
+      <span class="block text-[15px] font-bold">${v.icon} ${v.label}</span>
+      <span class="block text-[11.5px] text-stone-500 mt-0.5">${esc(formatDate(d.eventDate, "fr", { short: true }))}${d.eventTime ? " · " + esc(d.eventTime) : ""}</span>
+    </button>`;
+  }).join("");
+  const q = sendQuery.toLowerCase();
+  const list = guests.filter((g) => !q || `${g.name} ${g.phone}`.toLowerCase().includes(q));
+  $("sendList").innerHTML = list.length
+    ? list.map((g) => {
+        const x = lastSend(g.id, sendKind);
+        const bad = cleanPhone(g.phone).length < 11;
+        return `<label class="pick-row ${bad ? "opacity-50" : ""}">
+          <input type="checkbox" data-id="${g.id}" ${picked.has(g.id) ? "checked" : ""} ${bad ? "disabled" : ""} />
+          <span class="avatar !w-8 !h-8 !text-xs">${esc(initials(g.name))}</span>
+          <span class="min-w-0 flex-1"><span class="block font-semibold text-sm truncate">${esc(g.name)}</span><span class="block text-xs text-stone-500 truncate">${bad ? "Numéro incomplet" : esc(g.phone)}</span></span>
+          ${x ? statusBadges(x) : ""}
+        </label>`;
+      }).join("")
+    : '<p class="p-6 text-center text-sm text-stone-500">Aucun contact. Ajoutez des invités d\'abord.</p>';
+  const n = picked.size;
+  $("sendConfirmText").textContent = n ? `Envoyer à ${n}` : "Envoyer";
+  $("sendConfirm").disabled = !n;
+  $("sendHint").textContent = botOnline()
+    ? "Envoi automatique depuis votre WhatsApp, un par un."
+    : n > 1
+      ? "⚠️ Connectez WhatsApp (bouton en haut) pour envoyer à plusieurs."
+      : "WhatsApp s'ouvrira avec le message prêt.";
 }
 
-async function sendAll() {
-  const todo = guests.filter((g) => !g.sent && !g.send_requested && cleanPhone(g.phone).length >= 9);
-  if (!todo.length) return toast("Tous les invités ont déjà reçu l'invitation.");
-  if (!botOnline()) return toast("⚠️ Connectez d'abord WhatsApp (bouton en haut).");
-  if (!confirm(`Envoyer l'invitation à ${todo.length} invité(s) ?\nLes messages partent un par un, quelques secondes d'intervalle.`)) return;
-  const { error } = await sb.from("guests").update({ send_requested: true, wa_error: null }).in("id", todo.map((g) => g.id));
-  toast(error ? "❌ " + error.message : `⏳ ${todo.length} invitation(s) en file d'envoi`);
+async function confirmSend() {
+  const ids = [...picked].filter((id) => guests.some((g) => g.id === id));
+  if (!ids.length) return;
+  const inv = invitations[sendKind];
+  const online = botOnline();
+  if (!online && ids.length > 1) return toast("⚠️ Connectez d'abord WhatsApp pour envoyer à plusieurs.");
+  // Une copie figée de l'invitation par envoi: le lien restera toujours identique
+  const rows = ids.map((guest_id) => ({
+    guest_id, invitation_id: inv.id, kind: sendKind, snapshot: { ...inv.data, kind: sendKind }, send_requested: online,
+  }));
+  const { data, error } = await sb.from("sends").insert(rows).select();
+  if (error) return toast("❌ " + error.message);
+  data.forEach((d) => !sends.some((x) => x.id === d.id) && sends.push(d));
+  $("sendModal").classList.add("hidden");
+  if (online) {
+    toast(`⏳ ${data.length} invitation(s) en cours d'envoi`);
+  } else {
+    const d = data[0];
+    const g = guests.find((x) => x.id === d.guest_id);
+    window.open(`https://wa.me/${cleanPhone(g.phone)}?text=${encodeURIComponent(buildWhatsAppText(g, d.id, inv.data, sendKind))}`, "_blank");
+    const now = new Date().toISOString();
+    await sb.from("sends").update({ sent: true, sent_at: now }).eq("id", d.id);
+    Object.assign(d, { sent: true, sent_at: now });
+  }
+  if (sendKind !== kind) switchKind(sendKind);
+  else renderGuests();
 }
 
 async function copyText(text, okMsg) {
@@ -318,7 +371,38 @@ async function loadOrCreateEvent() {
     data = res.data;
   }
   eventId = data.id;
-  eventData = { ...DEFAULT_EVENT, ...(data.data || {}) };
+  const base = { ...DEFAULT_EVENT, ...(data.data || {}) };
+  const { data: invs } = await sb.from("invitations").select("*").eq("event_id", eventId);
+  for (const k of Object.keys(KINDS)) {
+    let row = (invs || []).find((r) => r.kind === k);
+    if (!row) {
+      const res = await sb.from("invitations").insert({ event_id: eventId, kind: k, data: { ...base, opening: KINDS[k].opening } }).select().single();
+      if (res.error) return toast("❌ " + res.error.message);
+      row = res.data;
+    }
+    invitations[k] = { id: row.id, data: { ...DEFAULT_EVENT, opening: KINDS[k].opening, ...(row.data || {}) } };
+  }
+  if (!invitations[kind]) kind = "henna";
+  eventData = invitations[kind].data;
+}
+
+function switchKind(k) {
+  if (!invitations[k]) return;
+  kind = k;
+  localStorage.setItem("khotoba_kind", k);
+  eventData = invitations[k].data;
+  previewGuestName = "";
+  syncForm();
+  renderEditor();
+  renderPreview();
+  renderHeader();
+  renderGuests();
+}
+
+async function loadSends() {
+  const { data, error } = await sb.from("sends").select("*").order("created_at", { ascending: true });
+  if (error) return toast("❌ " + error.message);
+  sends = data;
 }
 
 async function loadGuests() {
@@ -347,6 +431,26 @@ function subscribeGuests() {
     .subscribe();
 }
 
+function subscribeSends() {
+  sb.channel("sends-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "sends", filter: `owner=eq.${currentUser.id}` }, ({ eventType, new: row, old }) => {
+      if (eventType === "DELETE") sends = sends.filter((x) => x.id !== old.id);
+      else {
+        const prev = sends.find((x) => x.id === row.id);
+        const name = guests.find((x) => x.id === row.guest_id)?.name || "";
+        if (prev) {
+          if (prev.status !== row.status && row.status !== "En attente") toast(`📩 ${name} : ${row.status}`);
+          else if (!prev.seen && row.seen) toast(`👀 ${name} a vu l'invitation`);
+          else if (prev.send_requested && !row.send_requested) toast(row.sent ? `✅ Envoyé à ${name}` : `❌ Échec d'envoi à ${name}`);
+          Object.assign(prev, row);
+        } else sends.push(row);
+      }
+      renderGuests();
+      if (!$("sendModal").classList.contains("hidden")) renderSendModal();
+    })
+    .subscribe();
+}
+
 async function startApp(user) {
   if (currentUser) return;
   currentUser = user;
@@ -359,8 +463,10 @@ async function startApp(user) {
   renderEditor();
   renderPreview();
   renderHeader();
+  await loadSends();
   await loadGuests();
   subscribeGuests();
+  subscribeSends();
   loadBot();
 }
 
@@ -431,7 +537,8 @@ $("clearPreviewGuestBtn").addEventListener("click", () => {
 
 $("resetDemoBtn").addEventListener("click", () => {
   if (!confirm("Réinitialiser le design de l'invitation ?")) return;
-  eventData = { ...DEFAULT_EVENT };
+  Object.keys(eventData).forEach((k) => delete eventData[k]);
+  Object.assign(eventData, DEFAULT_EVENT, { opening: KINDS[kind].opening });
   saveState();
   syncForm();
   renderEditor();
@@ -457,9 +564,11 @@ $("guestList").addEventListener("click", async (e) => {
   if (!g) return;
   switch (btn.dataset.action) {
     case "send":
-      return sendInvite(g);
-    case "copy":
-      return copyText(inviteLinkFor(g), "🔗 Lien copié");
+      return openSendModal(g.id);
+    case "copy": {
+      const x = lastSend(g.id);
+      return x ? copyText(sendLink(x.id), "🔗 Lien copié") : toast("Pas encore envoyé");
+    }
     case "preview":
       previewGuestName = g.name;
       renderPreview();
@@ -477,10 +586,10 @@ $("guestList").addEventListener("click", async (e) => {
 
 $("guestList").addEventListener("change", (e) => {
   if (e.target.dataset.action !== "status") return;
-  const g = guests.find((x) => x.id === e.target.closest("[data-id]").dataset.id);
-  if (!g) return;
-  g.status = e.target.value;
-  updateGuest(g.id, { status: g.status });
+  const x = lastSend(e.target.closest("[data-id]").dataset.id);
+  if (!x) return;
+  x.status = e.target.value;
+  sb.from("sends").update({ status: x.status }).eq("id", x.id).then(({ error }) => error && toast("❌ " + error.message));
   renderGuests();
 });
 
@@ -497,7 +606,39 @@ $("filterChips").addEventListener("click", (e) => {
   renderGuests();
 });
 
-$("sendAllBtn").addEventListener("click", sendAll);
+$("sendAllBtn").addEventListener("click", () => openSendModal());
+$("sendModalClose").addEventListener("click", () => $("sendModal").classList.add("hidden"));
+$("sendModal").addEventListener("click", (e) => e.target === $("sendModal") && $("sendModal").classList.add("hidden"));
+$("sendKind").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-kind]");
+  if (!b) return;
+  sendKind = b.dataset.kind;
+  renderSendModal();
+});
+$("sendList").addEventListener("change", (e) => {
+  const id = e.target.dataset.id;
+  if (!id) return;
+  e.target.checked ? picked.add(id) : picked.delete(id);
+  renderSendModal();
+});
+$("sendSearch").addEventListener("input", (e) => {
+  sendQuery = e.target.value.trim();
+  renderSendModal();
+});
+document.querySelectorAll("[data-pick]").forEach((b) =>
+  b.addEventListener("click", () => {
+    picked.clear();
+    const ok = guests.filter((g) => cleanPhone(g.phone).length >= 11);
+    if (b.dataset.pick === "all") ok.forEach((g) => picked.add(g.id));
+    if (b.dataset.pick === "unsent") ok.filter((g) => !lastSend(g.id, sendKind)?.sent).forEach((g) => picked.add(g.id));
+    renderSendModal();
+  }),
+);
+$("sendConfirm").addEventListener("click", confirmSend);
+$("kindSwitch").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-kind]");
+  if (b) switchKind(b.dataset.kind);
+});
 
 $("addGuestForm").addEventListener("submit", async (e) => {
   e.preventDefault();

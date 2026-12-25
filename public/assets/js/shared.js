@@ -32,6 +32,8 @@ export const PRESETS = {
   },
 };
 
+const HENNA_HEADING = { fr: "Soirée du Henné", ar: "حفل الحناء", darija: "Lilt l7enna" };
+
 export const THEMES = [
   { id: "emerald", name: "Royal Emerald", sub: "Or & Émeraude", swatch: "linear-gradient(135deg,#0f4a3a,#062a20)" },
   { id: "ivory", name: "Warm Ivory", sub: "Ivoire & Champagne", swatch: "linear-gradient(135deg,#fffdf8,#ead9b8)" },
@@ -88,12 +90,13 @@ const STAR = `<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 0l2.6 7.
 /** HTML de la carte (le conteneur .k-card est créé par l'appelant). */
 export function cardInnerHTML(ev, guestName = "") {
   const p = PRESETS[ev.lang] || PRESETS.fr;
+  const heading = ev.kind === "henna" ? HENNA_HEADING[ev.lang] || HENNA_HEADING.fr : p.heading;
   return `
     <div class="k-card__pattern"></div>
     <div class="k-card__frame">
       ${CREST}
       <div class="k-bismillah" data-reveal>${BISMILLAH}</div>
-      <div class="k-heading" data-reveal>${esc(p.heading)}</div>
+      <div class="k-heading" data-reveal>${esc(heading)}</div>
       ${ev.families ? `<div class="k-families" data-reveal>${esc(ev.families)}</div>` : '<div style="height:14px"></div>'}
       <div data-reveal>
         <div class="k-name">${esc(ev.brideName || "—")}</div>
