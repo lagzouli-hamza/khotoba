@@ -68,3 +68,15 @@ revoke all on schema private from public, anon, authenticated;
 create table if not exists private.settings (key text primary key, value text not null);
 -- insert into private.settings(key, value) values ('webhook_secret', '<SECRET>');
 -- public.wa_webhook(p_secret, p_kind, p_message_id, p_phone, p_status, p_text): see migration "whatsapp_webhook" in Supabase.
+
+-- ============================================================
+-- Deux invitations par événement + envois figés (déc. 2026)
+-- ============================================================
+-- invitations(id, owner, event_id, kind 'henna'|'khotoba', data jsonb, updated_at) unique(event_id, kind)
+-- sends(id, owner, guest_id, invitation_id, kind, snapshot jsonb, send_requested, sent, sent_at,
+--       wa_message_id, wa_error, seen, seen_at, status, responded_at)
+-- Chaque envoi garde une copie figée (snapshot) de l'invitation: le lien invite.html?s=<send id>
+-- montre toujours exactement ce qui a été envoyé, même si l'invitation change ensuite.
+-- RPC publiques: get_send(p_send), submit_send_rsvp(p_send, p_status).
+-- get_invitation / submit_rsvp (anciens liens ?id=<invité>) utilisent le dernier envoi de l'invité.
+-- (Migration appliquée: "invitations_and_sends")

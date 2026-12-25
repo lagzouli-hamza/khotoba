@@ -226,3 +226,14 @@ body {
 .btn.hidden, .badge.hidden, .panel.hidden { display: none; }
 .guest-head { display: none; }
 @media (min-width: 768px) { .guest-head { display: grid; } }
+
+/* Choix de l'invitation (henné / khotoba) */
+.kind-switch { display: inline-flex; gap: 4px; padding: 4px; background: #ece6dc; border-radius: 14px; }
+.kind-switch button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 11px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.kind-switch button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1); }
+.pick-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid #f1ede6; cursor: pointer; }
+.pick-row:first-child { border-top: 0; }
+.pick-row:hover { background: #fcfbf8; }
+.pick-row input { width: 18px; height: 18px; accent-color: var(--brand); flex-shrink: 0; }
+.kind-card { border: 1.5px solid var(--line); border-radius: 14px; padding: 12px; text-align: left; }
+.kind-card.active { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184, 145, 58, 0.15); }

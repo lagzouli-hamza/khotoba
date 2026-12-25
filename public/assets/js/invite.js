@@ -6,6 +6,7 @@ import { mountDoor } from "./door.js";
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const guestId = params.get("id");
+const sendId = params.get("s"); // lien d'un envoi: copie figée de l'invitation
 const isPreview = params.get("preview") === "1";
 
 const T = {
@@ -90,6 +91,13 @@ async function loadData() {
     guest.name = "Invité";
     return true;
   }
+  if (sendId) {
+    const { data, error } = await sb.rpc("get_send", { p_send: sendId });
+    if (error || !data) return false;
+    ev = { ...ev, ...(data.event || {}) };
+    guest = { ...guest, ...data.guest };
+    return true;
+  }
   if (guestId) {
     const { data, error } = await sb.rpc("get_invitation", { p_guest: guestId });
     if (error || !data) return false;
@@ -131,7 +139,7 @@ function render() {
   }
 
   // Texte court: qrcode.js ne gère que les petits contenus
-  const qrText = guestId ? `KHOTOBA:${guestId}` : `KHOTOBA|${guest.name || "Invite"}|${ev.eventDate}`;
+  const qrText = sendId ? `KHOTOBA:${sendId}` : guestId ? `KHOTOBA:${guestId}` : `KHOTOBA|${guest.name || "Invite"}|${ev.eventDate}`;
   $("qrcode").innerHTML = "";
   try {
     new QRCode($("qrcode"), { text: qrText, width: 132, height: 132, colorDark: "#111111", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
@@ -228,12 +236,14 @@ function setRsvpUI(status) {
 }
 
 async function sendRsvp(status) {
-  if (isPreview || !guestId) {
+  if (isPreview || !(guestId || sendId)) {
     setRsvpUI(status);
     return;
   }
   $("rsvpMsg").textContent = t.sending;
-  const { data, error } = await sb.rpc("submit_rsvp", { p_guest: guestId, p_status: status });
+  const { data, error } = sendId
+    ? await sb.rpc("submit_send_rsvp", { p_send: sendId, p_status: status })
+    : await sb.rpc("submit_rsvp", { p_guest: guestId, p_status: status });
   if (error || !data) {
     $("rsvpMsg").textContent = t.error;
     return;
