@@ -45,7 +45,21 @@ async function heartbeat(extra = {}) {
     last_seen: new Date().toISOString(),
     ...extra,
   });
-  if (error) console.error("heartbeat:", error.message);
+  if (error) {
+    console.error("heartbeat:", error.message);
+    if (/row-level security|JWT/i.test(error.message)) await login().catch(() => {});
+  }
+}
+
+// Session Supabase: on se reconnecte si le jeton a expiré
+async function login() {
+  const { data, error } = await sb.auth.signInWithPassword({
+    email: process.env.KHOTOBA_EMAIL,
+    password: process.env.KHOTOBA_PASSWORD,
+  });
+  if (error) throw error;
+  owner = data.user.id;
+  return data.user;
 }
 
 function withTimeout(promise, ms, label) {
@@ -267,16 +281,15 @@ async function processQueue() {
   }
 }
 
-const { data, error } = await sb.auth.signInWithPassword({
-  email: process.env.KHOTOBA_EMAIL,
-  password: process.env.KHOTOBA_PASSWORD,
-});
-if (error) {
+let user;
+try {
+  user = await login();
+} catch (error) {
   console.error("❌ Login Supabase ma nj7ch: chouf KHOTOBA_EMAIL / KHOTOBA_PASSWORD f .env —", error.message);
   process.exit(1);
 }
-owner = data.user.id;
-console.log(`🔐 Connecté au site: ${data.user.email}`);
+console.log(`🔐 Connecté au site: ${user.email}`);
+setInterval(() => login().catch((e) => console.error("relogin:", e.message)), 45 * 60 * 1000);
 await heartbeat();
 await startSock();
 setInterval(processQueue, 3000);
