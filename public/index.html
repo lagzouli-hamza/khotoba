@@ -85,6 +85,9 @@
       </div>
     </header>
 
+    <!-- ============ Parcours de départ (rempli par setup.js) ============ -->
+    <div id="setup" class="hidden"></div>
+
     <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
       <!-- ============ Résumé ============ -->
       <section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -98,6 +101,7 @@
           <p id="eventSubtitle" class="text-sm text-stone-500 mt-1"></p>
         </div>
         <div class="flex gap-2">
+          <button id="openSetupBtn" type="button" class="btn btn-ghost">Accueil</button>
           <a id="openPreviewLink" href="/invite.html?preview=1" target="_blank" class="btn btn-ghost"><i data-lucide="external-link" class="w-4 h-4"></i>Voir la page invité</a>
         </div>
       </section>
@@ -224,11 +228,10 @@
 
           <div class="space-y-3">
             <p class="section-title"><i data-lucide="heart" class="w-3.5 h-3.5"></i>Les fiancés</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div><label class="field-label" for="brideName">La mariée</label><input id="brideName" class="field" placeholder="Ex : Salma Benjelloun" /></div>
-              <div><label class="field-label" for="groomName">Le marié</label><input id="groomName" class="field" placeholder="Ex : Youssef El Amrani" /></div>
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0"><p id="coupleNames" class="font-semibold truncate"></p><p id="coupleFamilies" class="text-xs text-stone-500 truncate"></p></div>
+              <button type="button" id="editCoupleBtn" class="btn btn-ghost !py-2 text-xs">Modifier</button>
             </div>
-            <div><label class="field-label" for="families">Familles <span class="text-stone-400 font-normal">(optionnel)</span></label><input id="families" class="field" placeholder="Ex : Familles Benjelloun & El Amrani" /></div>
           </div>
 
           <div class="space-y-3">

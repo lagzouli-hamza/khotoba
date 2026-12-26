@@ -1,18 +1,20 @@
 // Dashboard — Khotoba Invite Studio
 /* global lucide, html2canvas, QRCode */
-import { sb, esc, PRESETS, THEMES, OPENINGS, DEFAULT_EVENT, BISMILLAH, formatDate, renderCard } from "./shared.js";
+import { sb, esc, PRESETS, THEMES, OPENINGS, DEFAULT_EVENT, NEW_EVENT, BISMILLAH, defaultMessage, formatDate, renderCard } from "./shared.js";
+import { createSetup, isReady } from "./setup.js";
 
 const $ = (id) => document.getElementById(id);
-const FIELDS = ["brideName", "groomName", "families", "eventDate", "eventTime", "venue", "mapsLink", "customMessage"];
+const FIELDS = ["eventDate", "eventTime", "venue", "mapsLink", "customMessage"];
 const BOT_FRESH_MS = 45000;
 
 const KINDS = {
-  henna: { label: "Nhar l7enna", icon: "🚪", sub: "Porte marocaine", opening: "porte", hennaScene: "photo" },
-  khotoba: { label: "Nhar lkhotoba", icon: "💌", sub: "Enveloppe & sceau", opening: "envelope" },
+  henna: { label: "Nhar l7enna", icon: "🚪", sub: "Porte marocaine", pitch: "La soirée du henné. La porte marocaine s'ouvre sur le salon.", opening: "porte", hennaScene: "photo" },
+  khotoba: { label: "Nhar lkhotoba", icon: "💌", sub: "Enveloppe & sceau", pitch: "Le jour des fiançailles. Le sceau se brise et la carte sort.", opening: "envelope" },
 };
 
 let currentUser = null;
 let eventId = null;
+let couple = {}; // events.data: prénoms partagés par les deux invitations
 let kind = localStorage.getItem("khotoba_kind") || "henna";
 const invitations = {}; // kind -> { id, data }
 let eventData = { ...DEFAULT_EVENT }; // = invitations[kind].data
@@ -76,6 +78,8 @@ function renderKind() {
 function renderHeader() {
   renderKind();
   $("eventTitle").textContent = `${eventData.brideName || "—"} & ${eventData.groomName || "—"}`;
+  $("coupleNames").textContent = $("eventTitle").textContent;
+  $("coupleFamilies").textContent = eventData.families || "";
   $("eventSubtitle").textContent = [formatDate(eventData.eventDate, "fr"), eventData.eventTime, eventData.venue].filter(Boolean).join(" · ");
   localStorage.setItem("khotoba_preview", JSON.stringify({ ...eventData, kind }));
 }
@@ -101,7 +105,7 @@ function renderEditor() {
 }
 
 function renderPreview() {
-  renderCard($("invitationCard"), eventData, previewGuestName);
+  renderCard($("invitationCard"), { ...eventData, kind }, previewGuestName);
   $("previewGuestBadge").classList.toggle("hidden", !previewGuestName);
   $("previewGuestBadge").classList.toggle("inline-flex", !!previewGuestName);
   $("previewGuestBadgeText").textContent = previewGuestName;
@@ -249,6 +253,11 @@ async function confirmSend() {
   const ids = [...picked].filter((id) => guests.some((g) => g.id === id));
   if (!ids.length) return;
   const inv = invitations[sendKind];
+  if (!isReady(inv.data)) {
+    toast("Complétez d'abord la date, l'heure et le lieu.");
+    $("sendModal").classList.add("hidden");
+    return setup.details(sendKind);
+  }
   const online = botOnline();
   if (!online && ids.length > 1) return toast("⚠️ Connectez d'abord WhatsApp pour envoyer à plusieurs.");
   // Une copie figée de l'invitation par envoi: le lien restera toujours identique
@@ -367,11 +376,12 @@ async function loadOrCreateEvent() {
   let { data, error } = await sb.from("events").select("*").maybeSingle();
   if (error) return toast("❌ " + error.message);
   if (!data) {
-    const res = await sb.from("events").insert({ data: DEFAULT_EVENT }).select().single();
+    const res = await sb.from("events").insert({ data: NEW_EVENT }).select().single();
     if (res.error) return toast("❌ " + res.error.message);
     data = res.data;
   }
   eventId = data.id;
+  couple = data.data || {};
   const base = { ...DEFAULT_EVENT, ...(data.data || {}) };
   const { data: invs } = await sb.from("invitations").select("*").eq("event_id", eventId);
   for (const k of Object.keys(KINDS)) {
@@ -387,8 +397,40 @@ async function loadOrCreateEvent() {
   eventData = invitations[kind].data;
 }
 
+// ---------------- Parcours de départ ----------------
+const setup = createSetup({
+  KINDS,
+  invitations,
+  getCouple: () => couple,
+  // Les prénoms sont enregistrés une fois et recopiés sur les deux invitations.
+  // Les invitations déjà envoyées gardent leur copie figée.
+  async saveCouple(names) {
+    const now = new Date().toISOString();
+    for (const inv of Object.values(invitations)) {
+      const next = { ...inv.data, ...names };
+      const { error } = await sb.from("invitations").update({ data: next, updated_at: now }).eq("id", inv.id);
+      if (error) return error.message;
+      Object.assign(inv.data, names);
+    }
+    const nextCouple = { ...couple, ...names, namesSaved: true };
+    const { error } = await sb.from("events").update({ data: nextCouple, updated_at: now }).eq("id", eventId);
+    if (error) return error.message;
+    couple = nextCouple;
+    return null;
+  },
+  async saveDetails(k, details) {
+    const inv = invitations[k];
+    const { error } = await sb.from("invitations").update({ data: { ...inv.data, ...details }, updated_at: new Date().toISOString() }).eq("id", inv.id);
+    if (error) return error.message;
+    Object.assign(inv.data, details);
+    return null;
+  },
+  open: (k) => switchKind(k),
+});
+
 function switchKind(k) {
   if (!invitations[k]) return;
+  if (!isReady(invitations[k].data)) return setup.details(k);
   kind = k;
   localStorage.setItem("khotoba_kind", k);
   eventData = invitations[k].data;
@@ -459,7 +501,10 @@ async function startApp(user) {
   $("userEmail").textContent = user.email;
   $("userAvatar").textContent = initials(user.email);
   $("userBox").classList.replace("hidden", "flex");
+  $("setup").classList.remove("hidden"); // cache le tableau (données de démo) pendant le chargement
   await loadOrCreateEvent();
+  if (invitations.henna && invitations.khotoba) setup.show();
+  else $("setup").classList.add("hidden");
   syncForm();
   renderEditor();
   renderPreview();
@@ -532,7 +577,7 @@ $("langSeg").addEventListener("click", (e) => {
 
 document.querySelectorAll(".preset-btn").forEach((b) =>
   b.addEventListener("click", () => {
-    eventData.customMessage = PRESETS[b.dataset.preset].message;
+    eventData.customMessage = defaultMessage(b.dataset.preset, kind);
     $("customMessage").value = eventData.customMessage;
     saveState();
     renderPreview();
@@ -545,9 +590,16 @@ $("clearPreviewGuestBtn").addEventListener("click", () => {
 });
 
 $("resetDemoBtn").addEventListener("click", () => {
-  if (!confirm("Réinitialiser le design de l'invitation ?")) return;
-  Object.keys(eventData).forEach((k) => delete eventData[k]);
-  Object.assign(eventData, DEFAULT_EVENT, { opening: KINDS[kind].opening });
+  if (!confirm("Réinitialiser le design et le message ? Les prénoms, la date et le lieu restent.")) return;
+  // Le design seulement: les prénoms, la date et le lieu ne bougent pas
+  Object.assign(eventData, {
+    theme: DEFAULT_EVENT.theme,
+    lang: DEFAULT_EVENT.lang,
+    doorLook: DEFAULT_EVENT.doorLook,
+    opening: KINDS[kind].opening,
+    hennaScene: KINDS[kind].hennaScene || "drawn",
+    customMessage: defaultMessage(DEFAULT_EVENT.lang, kind),
+  });
   saveState();
   syncForm();
   renderEditor();
@@ -648,6 +700,9 @@ $("kindSwitch").addEventListener("click", (e) => {
   const b = e.target.closest("[data-kind]");
   if (b) switchKind(b.dataset.kind);
 });
+
+$("openSetupBtn").addEventListener("click", () => setup.show(2));
+$("editCoupleBtn").addEventListener("click", () => setup.show(1));
 
 $("addGuestForm").addEventListener("submit", async (e) => {
   e.preventDefault();
