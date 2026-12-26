@@ -1,15 +1,15 @@
 // Dashboard — Khotoba Invite Studio
 /* global lucide, html2canvas, QRCode */
 import { sb, esc, PRESETS, THEMES, OPENINGS, DEFAULT_EVENT, NEW_EVENT, BISMILLAH, defaultMessage, formatDate, renderCard } from "./shared.js";
-import { createSetup, isReady } from "./setup.js";
+import { createSetup, hasNames, isReady } from "./setup.js";
 
 const $ = (id) => document.getElementById(id);
 const FIELDS = ["eventDate", "eventTime", "venue", "mapsLink", "customMessage"];
 const BOT_FRESH_MS = 45000;
 
 const KINDS = {
-  henna: { label: "Nhar l7enna", icon: "🚪", sub: "Porte marocaine", pitch: "La soirée du henné. La porte marocaine s'ouvre sur le salon.", opening: "porte", hennaScene: "photo" },
-  khotoba: { label: "Nhar lkhotoba", icon: "💌", sub: "Enveloppe & sceau", pitch: "Le jour des fiançailles. Le sceau se brise et la carte sort.", opening: "envelope" },
+  henna: { label: "Nhar l7enna", icon: "door-open", sub: "Porte marocaine", pitch: "La soirée du henné. La porte marocaine s'ouvre sur le salon.", opening: "porte", hennaScene: "photo" },
+  khotoba: { label: "Nhar lkhotoba", icon: "mail", sub: "Enveloppe & sceau", pitch: "Le jour des fiançailles. Le sceau se brise et la carte sort.", opening: "envelope" },
 };
 
 let currentUser = null;
@@ -72,7 +72,6 @@ const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).m
 // ---------------- Rendu: en-tête + carte ----------------
 function renderKind() {
   document.querySelectorAll("#kindSwitch button").forEach((b) => b.classList.toggle("active", b.dataset.kind === kind));
-  $("eventKicker").textContent = `Invitation · ${KINDS[kind].label}`;
 }
 
 function renderHeader() {
@@ -153,13 +152,13 @@ function renderGuests() {
         <p class="truncate">${esc(g.phone) || "—"}</p>
         ${g.email ? `<p class="truncate text-xs text-stone-400">${esc(g.email)}</p>` : ""}
       </div>
-      <div class="col-status flex flex-wrap items-center gap-1.5">
-        <select class="rsvp-select" data-action="status" ${x ? "" : "disabled"} title="${x ? "" : "Pas encore envoyé"}">
+      <div class="col-link">${statusBadges(x)}</div>
+      <div class="col-status">
+        <select class="rsvp-select" data-action="status" data-v="${x?.status || "En attente"}" aria-label="Réponse de ${esc(g.name)}" ${x ? "" : 'disabled title="Pas encore envoyé"'}>
           ${["En attente", "Confirmé", "Décliné"].map((st) => `<option ${(x?.status || "En attente") === st ? "selected" : ""}>${st}</option>`).join("")}
         </select>
-        ${statusBadges(x)}
       </div>
-      <div class="flex items-center justify-end gap-1">
+      <div class="col-actions">
         <button class="btn btn-wa !px-3 !py-2 !text-[13px]" data-action="send" ${x?.send_requested ? "disabled" : ""} title="Envoyer l'invitation par WhatsApp">
           <i data-lucide="send" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">${x?.sent ? "Renvoyer" : "Envoyer"}</span>
         </button>
@@ -179,10 +178,17 @@ function renderGuests() {
   $("statTotal").textContent = guests.length;
   $("tabGuestCount").textContent = guests.length;
   const latest = guests.map((g) => lastSend(g.id)).filter(Boolean);
-  $("statSent").textContent = latest.filter((x) => x.sent).length;
-  $("statSeen").textContent = latest.filter((x) => x.seen).length;
-  $("statConfirmed").textContent = latest.filter((x) => x.status === "Confirmé").length;
-  $("statDeclined").textContent = latest.filter((x) => x.status === "Décliné").length;
+  // Vus, confirmés et déclinés se comptent sur les invitations envoyées
+  const count = (fn) => latest.filter(fn).length;
+  const sent = count((x) => x.sent);
+  const bar = (id, n, total) => ($(id).style.width = `${total ? Math.min(100, (n / total) * 100) : 0}%`);
+  $("subTotal").textContent = `${sent} envoyée${sent > 1 ? "s" : ""}`;
+  bar("barTotal", sent, guests.length);
+  for (const [id, n] of [["Seen", count((x) => x.seen)], ["Confirmed", count((x) => x.status === "Confirmé")], ["Declined", count((x) => x.status === "Décliné")]]) {
+    $("stat" + id).textContent = n;
+    $("sub" + id).textContent = `sur ${sent} envoyée${sent > 1 ? "s" : ""}`;
+    bar("bar" + id, n, sent);
+  }
   icons();
 }
 
@@ -221,8 +227,8 @@ function renderSendModal() {
   $("sendKind").innerHTML = Object.entries(KINDS).map(([k, v]) => {
     const d = invitations[k]?.data || {};
     return `<button type="button" class="kind-card ${k === sendKind ? "active" : ""}" data-kind="${k}">
-      <span class="block text-[15px] font-bold">${v.icon} ${v.label}</span>
-      <span class="block text-[11.5px] text-stone-500 mt-0.5">${esc(formatDate(d.eventDate, "fr", { short: true }))}${d.eventTime ? " · " + esc(d.eventTime) : ""}</span>
+      <span class="kind-name"><i data-lucide="${v.icon}"></i>${v.label}</span>
+      <span class="block text-[11.5px] text-stone-500 mt-0.5">${isReady(d) ? esc([formatDate(d.eventDate, "fr", { short: true }), d.eventTime].join(" · ")) : "À compléter"}</span>
     </button>`;
   }).join("");
   const q = sendQuery.toLowerCase();
@@ -247,6 +253,7 @@ function renderSendModal() {
     : n > 1
       ? "⚠️ Connectez WhatsApp (bouton en haut) pour envoyer à plusieurs."
       : "WhatsApp s'ouvrira avec le message prêt.";
+  icons();
 }
 
 async function confirmSend() {
@@ -256,7 +263,8 @@ async function confirmSend() {
   if (!isReady(inv.data)) {
     toast("Complétez d'abord la date, l'heure et le lieu.");
     $("sendModal").classList.add("hidden");
-    return setup.details(sendKind);
+    setup.details(sendKind);
+    return markNav();
   }
   const online = botOnline();
   if (!online && ids.length > 1) return toast("⚠️ Connectez d'abord WhatsApp pour envoyer à plusieurs.");
@@ -425,12 +433,15 @@ const setup = createSetup({
     Object.assign(inv.data, details);
     return null;
   },
-  open: (k) => switchKind(k),
+  open: (k) => {
+    markNav();
+    switchKind(k);
+  },
 });
 
 function switchKind(k) {
   if (!invitations[k]) return;
-  if (!isReady(invitations[k].data)) return setup.details(k);
+  if (!isReady(invitations[k].data)) return setup.details(k), markNav();
   kind = k;
   localStorage.setItem("khotoba_kind", k);
   eventData = invitations[k].data;
@@ -500,11 +511,12 @@ async function startApp(user) {
   $("authScreen").classList.add("hidden");
   $("userEmail").textContent = user.email;
   $("userAvatar").textContent = initials(user.email);
-  $("userBox").classList.replace("hidden", "flex");
+  $("userBox").classList.remove("hidden");
   $("setup").classList.remove("hidden"); // cache le tableau (données de démo) pendant le chargement
   await loadOrCreateEvent();
   if (invitations.henna && invitations.khotoba) setup.show();
   else $("setup").classList.add("hidden");
+  markNav();
   syncForm();
   renderEditor();
   renderPreview();
@@ -517,11 +529,33 @@ async function startApp(user) {
 }
 
 // ---------------- Événements ----------------
+// Menu: "Accueil" = parcours de départ, sinon l'onglet choisi
+let activeTab = "guests";
+function markNav() {
+  const home = !$("setup").classList.contains("hidden");
+  $("openSetupBtn").classList.toggle("active", home);
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", !home && x.dataset.tab === activeTab));
+}
+
+// Rien à montrer tant que les prénoms et les détails de l'invitation manquent
+function needsSetup() {
+  if (!eventId) return true;
+  if (hasNames(couple) && isReady(invitations[kind].data)) return false;
+  hasNames(couple) ? setup.details(kind) : setup.show(1);
+  markNav();
+  return true;
+}
+
 document.querySelectorAll(".tab").forEach((t) =>
   t.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
-    $("tab-guests").classList.toggle("hidden", t.dataset.tab !== "guests");
-    $("tab-design").classList.toggle("hidden", t.dataset.tab !== "design");
+    if (needsSetup()) return;
+    activeTab = t.dataset.tab;
+    setup.hide();
+    markNav();
+    $("stats").hidden = activeTab !== "guests";
+    $("tab-guests").classList.toggle("hidden", activeTab !== "guests");
+    $("tab-design").classList.toggle("hidden", activeTab !== "design");
+    window.scrollTo(0, 0);
   }),
 );
 
@@ -667,7 +701,7 @@ $("filterChips").addEventListener("click", (e) => {
   renderGuests();
 });
 
-$("sendAllBtn").addEventListener("click", () => openSendModal());
+["sendAllBtn", "navSendBtn"].forEach((id) => $(id).addEventListener("click", () => needsSetup() || openSendModal()));
 $("sendModalClose").addEventListener("click", () => $("sendModal").classList.add("hidden"));
 $("sendModal").addEventListener("click", (e) => e.target === $("sendModal") && $("sendModal").classList.add("hidden"));
 $("sendKind").addEventListener("click", (e) => {
@@ -701,8 +735,13 @@ $("kindSwitch").addEventListener("click", (e) => {
   if (b) switchKind(b.dataset.kind);
 });
 
-$("openSetupBtn").addEventListener("click", () => setup.show(2));
-$("editCoupleBtn").addEventListener("click", () => setup.show(1));
+const showSetup = (n) => {
+  if (!eventId) return;
+  setup.show(n);
+  markNav();
+};
+$("openSetupBtn").addEventListener("click", () => showSetup());
+$("editCoupleBtn").addEventListener("click", () => showSetup(1));
 
 $("addGuestForm").addEventListener("submit", async (e) => {
   e.preventDefault();

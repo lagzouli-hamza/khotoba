@@ -91,7 +91,7 @@ export function createSetup(ctx) {
         const ready = isReady(d);
         return `<div class="su-kind panel">
           <button type="button" class="su-kind-main" data-kind="${k}">
-            <span class="su-kind-top"><span class="su-emoji">${v.icon}</span><span class="badge ${ready ? "b-green" : "b-gray"}">${ready ? "Prête" : "À compléter"}</span></span>
+            <span class="su-kind-top"><span class="su-icon"><i data-lucide="${v.icon}"></i></span><span class="badge ${ready ? "b-green" : "b-gray"}">${ready ? "Prête" : "À compléter"}</span></span>
             <strong>${v.label}</strong>
             <span class="su-kind-sub">${ready ? esc([formatDate(d.eventDate, "fr"), d.eventTime, d.venue].filter(Boolean).join(" · ")) : v.pitch}</span>
             <span class="su-kind-cta">${ready ? "Ouvrir : invités et design" : "Choisir cette carte"} →</span>
@@ -106,7 +106,7 @@ export function createSetup(ctx) {
     const v = ctx.KINDS[kind];
     return `<div class="su-details">
       <form id="suForm" class="su-box panel">
-        <h1>${v.icon} ${v.label}</h1>
+        <h1>${v.label}</h1>
         <p class="su-sub">Remplissez les détails, la carte se met à jour en direct.</p>
         <div class="su-grid">
           ${input("eventDate", "Date", 'type="date" required', draft.eventDate)}
@@ -184,13 +184,18 @@ export function createSetup(ctx) {
     else close(kind);
   });
 
-  function close(k) {
+  function hide() {
     el.classList.add("hidden");
     document.body.style.overflow = "";
+  }
+
+  function close(k) {
+    hide();
     ctx.open(k);
   }
 
   return {
+    hide,
     show(n = hasNames(ctx.getCouple()) ? 2 : 1) {
       el.classList.remove("hidden");
       document.body.style.overflow = "hidden";

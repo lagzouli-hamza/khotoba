@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Khotoba Invite Studio</title>
-    <meta name="theme-color" content="#0f3d2e" />
+    <meta name="theme-color" content="#1b4332" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -22,26 +22,19 @@
   </head>
   <body class="min-h-screen">
     <!-- ============ Connexion ============ -->
-    <div id="authScreen" class="hidden fixed inset-0 z-[60] grid lg:grid-cols-2 bg-white">
-      <div class="hidden lg:flex relative overflow-hidden flex-col justify-between p-12 text-white" style="background: radial-gradient(120% 90% at 20% 0%, #155440 0%, #0a2a20 100%)">
-        <div class="k-card__pattern" style="opacity: 0.08"></div>
-        <div class="relative flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-            <i data-lucide="sparkles" class="w-5 h-5 text-amber-300"></i>
-          </div>
-          <span class="font-semibold tracking-tight">Khotoba Invite Studio</span>
+    <div id="authScreen" class="hidden fixed inset-0 z-[60] auth">
+      <div class="auth-side">
+        <div class="k-card__pattern"></div>
+        <p class="wordmark">Khotoba</p>
+        <div class="auth-pitch">
+          <h2>Des invitations de fiançailles élégantes, envoyées en un clic.</h2>
+          <p>Créez la carte, ajoutez vos invités et suivez en direct qui a vu et confirmé, directement depuis WhatsApp.</p>
         </div>
-        <div class="relative max-w-md">
-          <p class="text-5xl text-amber-200" style="font-family: 'Great Vibes', cursive">Salma &amp; Youssef</p>
-          <h2 class="mt-4 text-3xl font-semibold leading-tight" style="font-family: 'Playfair Display', serif">Des invitations de fiançailles élégantes, envoyées en un clic.</h2>
-          <p class="mt-4 text-white/70 text-sm leading-relaxed">Créez la carte, ajoutez vos invités et suivez en direct qui a vu et confirmé, directement depuis WhatsApp.</p>
-        </div>
-        <p class="relative text-xs text-white/50">© Khotoba Invite Studio</p>
       </div>
       <div class="flex items-center justify-center p-6">
         <form id="authForm" class="w-full max-w-sm space-y-5">
           <div>
-            <h1 class="text-2xl font-bold tracking-tight">Bienvenue 👋</h1>
+            <h1 class="display">Bienvenue</h1>
             <p id="authTitle" class="text-sm text-stone-500 mt-1">Connectez-vous à votre espace.</p>
           </div>
           <div>
@@ -59,66 +52,54 @@
       </div>
     </div>
 
-    <!-- ============ Header ============ -->
-    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-[#e9e3d8]">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <a href="/" class="flex items-center gap-3 min-w-0">
-          <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm" style="background: linear-gradient(135deg, #155440, #0a2a20)">
-            <i data-lucide="sparkles" class="w-[18px] h-[18px] text-amber-300"></i>
-          </div>
-          <div class="min-w-0">
-            <p class="font-bold tracking-tight leading-tight truncate">Khotoba Invite Studio</p>
-            <p class="text-[11px] text-stone-500 leading-tight hidden sm:block">Invitations de fiançailles marocaines</p>
-          </div>
-        </a>
-        <div id="userBox" class="hidden items-center gap-2">
-          <button id="waConnectBtn" class="btn btn-ghost !py-2 !px-3" title="WhatsApp">
-            <span id="waDot" class="w-2 h-2 rounded-full bg-stone-300"></span>
-            <span id="waState" class="text-[13px]">WhatsApp</span>
-          </button>
-          <div class="hidden md:flex items-center gap-2 pl-2 ml-1 border-l border-[#e9e3d8]">
-            <span id="userAvatar" class="avatar !w-8 !h-8 !rounded-full !text-xs"></span>
-            <span id="userEmail" class="text-[13px] text-stone-600 max-w-[180px] truncate"></span>
-          </div>
-          <button id="logoutBtn" class="icon-btn" title="Déconnexion"><i data-lucide="log-out" class="w-4 h-4"></i></button>
+    <!-- ============ Menu: colonne à gauche, ou barre en bas sur téléphone ============ -->
+    <aside class="side">
+      <a href="/" class="wordmark">Khotoba</a>
+      <nav class="side-nav" aria-label="Menu principal">
+        <button type="button" id="openSetupBtn" class="nav-item"><i data-lucide="home"></i><span>Accueil</span></button>
+        <button type="button" class="nav-item tab active" data-tab="guests"><i data-lucide="users"></i><span>Invités</span><b id="tabGuestCount">0</b></button>
+        <button type="button" class="nav-item tab" data-tab="design"><i data-lucide="brush"></i><span>Design</span></button>
+        <button type="button" id="navSendBtn" class="nav-item"><i data-lucide="send"></i><span>Envoyer</span></button>
+      </nav>
+      <div id="userBox" class="side-foot hidden">
+        <button id="waConnectBtn" class="wa-state" title="Connexion WhatsApp">
+          <span id="waDot" class="w-2 h-2 rounded-full bg-stone-300"></span>
+          <span id="waState">WhatsApp</span>
+        </button>
+        <div class="side-user">
+          <span id="userAvatar" class="avatar"></span>
+          <span id="userEmail" class="truncate"></span>
+          <button id="logoutBtn" title="Déconnexion" aria-label="Déconnexion"><i data-lucide="log-out" class="w-4 h-4"></i></button>
         </div>
       </div>
-    </header>
+    </aside>
 
     <!-- ============ Parcours de départ (rempli par setup.js) ============ -->
     <div id="setup" class="hidden"></div>
 
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <main class="app-main space-y-6">
       <!-- ============ Résumé ============ -->
-      <section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <div id="kindSwitch" class="kind-switch mb-4">
-            <button data-kind="henna"><span>🚪</span>Nhar l7enna</button>
-            <button data-kind="khotoba"><span>💌</span>Nhar lkhotoba</button>
+      <section class="page-head">
+        <div class="min-w-0">
+          <div id="kindSwitch" class="kind-switch">
+            <button type="button" data-kind="henna"><i data-lucide="door-open" class="w-4 h-4"></i>Nhar l7enna</button>
+            <button type="button" data-kind="khotoba"><i data-lucide="mail" class="w-4 h-4"></i>Nhar lkhotoba</button>
           </div>
-          <p id="eventKicker" class="text-sm text-stone-500">Votre événement</p>
-          <h1 id="eventTitle" class="text-2xl sm:text-3xl font-bold tracking-tight">Khotoba</h1>
-          <p id="eventSubtitle" class="text-sm text-stone-500 mt-1"></p>
+          <h1 id="eventTitle" class="display">Khotoba</h1>
+          <p id="eventSubtitle" class="page-sub"></p>
         </div>
-        <div class="flex gap-2">
-          <button id="openSetupBtn" type="button" class="btn btn-ghost">Accueil</button>
+        <div class="page-actions">
           <a id="openPreviewLink" href="/invite.html?preview=1" target="_blank" class="btn btn-ghost"><i data-lucide="external-link" class="w-4 h-4"></i>Voir la page invité</a>
+          <button id="sendAllBtn" type="button" class="btn btn-copper"><i data-lucide="send" class="w-4 h-4"></i>Envoyer une invitation</button>
         </div>
       </section>
 
-      <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div class="panel stat"><p class="l">Invités</p><p id="statTotal" class="v">0</p></div>
-        <div class="panel stat"><p class="l">Envoyés</p><p id="statSent" class="v text-emerald-700">0</p></div>
-        <div class="panel stat"><p class="l">Vus</p><p id="statSeen" class="v text-blue-700">0</p></div>
-        <div class="panel stat"><p class="l">Confirmés</p><p id="statConfirmed" class="v text-emerald-700">0</p></div>
-        <div class="panel stat col-span-2 lg:col-span-1"><p class="l">Déclinés</p><p id="statDeclined" class="v text-red-700">0</p></div>
+      <section id="stats" class="stats">
+        <div class="panel stat "><p class="l">Invités</p><p id="statTotal" class="v">0</p><div class="bar"><i id="barTotal"></i></div><p id="subTotal" class="s"></p></div>
+        <div class="panel stat "><p class="l">Vus</p><p id="statSeen" class="v">0</p><div class="bar"><i id="barSeen"></i></div><p id="subSeen" class="s"></p></div>
+        <div class="panel stat "><p class="l">Confirmés</p><p id="statConfirmed" class="v">0</p><div class="bar"><i id="barConfirmed"></i></div><p id="subConfirmed" class="s"></p></div>
+        <div class="panel stat stat--no"><p class="l">Déclinés</p><p id="statDeclined" class="v">0</p><div class="bar"><i id="barDeclined"></i></div><p id="subDeclined" class="s"></p></div>
       </section>
-
-      <!-- ============ Onglets ============ -->
-      <nav class="flex gap-7 border-b border-[#e9e3d8]">
-        <button class="tab active" data-tab="guests">Invités <span id="tabGuestCount" class="ml-1 text-xs font-bold px-2 py-0.5 rounded-full bg-stone-200/70">0</span></button>
-        <button class="tab" data-tab="design">Design de l'invitation</button>
-      </nav>
 
       <!-- ============ Onglet Invités ============ -->
       <section id="tab-guests" class="space-y-4">
@@ -154,8 +135,9 @@
         </div>
 
         <div class="panel overflow-hidden">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4">
-            <div class="relative w-full lg:w-72">
+          <h2 class="panel-h">Liste des invités</h2>
+          <div class="list-tools">
+            <div class="relative list-search">
               <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
               <input id="searchInput" type="search" placeholder="Rechercher un invité..." class="field !pl-9 !py-2" />
             </div>
@@ -167,11 +149,10 @@
                 <button class="chip" data-filter="Confirmé">Confirmés</button>
                 <button class="chip" data-filter="Décliné">Déclinés</button>
               </div>
-              <button id="sendAllBtn" class="btn btn-wa !py-2"><i data-lucide="send" class="w-4 h-4"></i>Envoyer une invitation</button>
             </div>
           </div>
-          <div class="guest-head guest-row !border-t-0 !py-2 bg-[#faf8f4] text-[11px] font-bold uppercase tracking-wider text-stone-500">
-            <div>Invité</div><div class="col-contact">Contact</div><div class="col-status">Statut</div><div class="text-right pr-1">Actions</div>
+          <div class="guest-head guest-row">
+            <div>Invité</div><div class="col-contact">Contact</div><div class="col-link">Invitation</div><div class="col-status">Réponse</div><div class="text-right pr-1">Actions</div>
           </div>
           <div id="guestList"></div>
           <div id="emptyState" class="hidden px-6 py-14 text-center">
@@ -187,7 +168,7 @@
         <div class="lg:col-span-7 panel p-5 sm:p-6 space-y-7">
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="font-bold text-lg">Personnaliser</h2>
+              <h2 class="panel-h">Personnaliser</h2>
               <p class="text-xs text-stone-500 mt-0.5"><span id="saveState">Enregistré automatiquement</span></p>
             </div>
             <button id="resetDemoBtn" class="btn btn-ghost !py-2 text-xs"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>Réinitialiser</button>
@@ -195,7 +176,7 @@
 
           <div class="space-y-3">
             <p class="section-title"><i data-lucide="palette" class="w-3.5 h-3.5"></i>Thème</p>
-            <div id="themeSelector" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+            <div id="themeSelector" class="theme-grid"></div>
           </div>
 
           <div class="space-y-3">
@@ -276,9 +257,9 @@
 
     <!-- ============ Modal Envoi ============ -->
     <div id="sendModal" class="hidden fixed inset-0 z-[70] modal-backdrop flex items-end sm:items-center justify-center sm:p-4">
-      <div class="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh]">
+      <div class="w-full sm:max-w-lg sheet shadow-2xl flex flex-col max-h-[92vh]">
         <div class="flex items-center justify-between px-5 pt-5 pb-3">
-          <h3 class="font-bold text-lg">Envoyer une invitation</h3>
+          <h3 class="panel-h">Envoyer une invitation</h3>
           <button id="sendModalClose" class="icon-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
         <div class="px-5 space-y-2">
@@ -306,9 +287,9 @@
 
     <!-- ============ Modal WhatsApp ============ -->
     <div id="waModal" class="hidden fixed inset-0 z-[70] modal-backdrop flex items-center justify-center p-4">
-      <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6 space-y-4">
+      <div class="w-full max-w-sm sheet shadow-2xl p-6 space-y-4">
         <div class="flex items-center justify-between">
-          <h3 class="font-bold text-lg">WhatsApp</h3>
+          <h3 class="panel-h">WhatsApp</h3>
           <button id="waModalClose" class="icon-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
         <div id="waQr" class="flex justify-center"></div>
