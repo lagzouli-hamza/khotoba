@@ -7,7 +7,7 @@ const FIELDS = ["brideName", "groomName", "families", "eventDate", "eventTime", 
 const BOT_FRESH_MS = 45000;
 
 const KINDS = {
-  henna: { label: "Nhar l7enna", icon: "🚪", sub: "Porte marocaine", opening: "porte" },
+  henna: { label: "Nhar l7enna", icon: "🚪", sub: "Porte marocaine", opening: "porte", hennaScene: "photo" },
   khotoba: { label: "Nhar lkhotoba", icon: "💌", sub: "Enveloppe & sceau", opening: "envelope" },
 };
 
@@ -95,6 +95,7 @@ function renderEditor() {
       <span class="min-w-0"><span class="block text-[13px] font-bold">${o.name}</span><span class="block text-[11.5px] text-stone-500">${o.sub}</span></span>
     </button>`).join("");
   $("doorLookRow").classList.toggle("hidden", opening !== "porte");
+  document.querySelectorAll("#sceneSeg button").forEach((b) => b.classList.toggle("active", b.dataset.scene === (eventData.hennaScene || "drawn")));
   document.querySelectorAll("#doorLookSeg button").forEach((b) => b.classList.toggle("active", b.dataset.look === (eventData.doorLook || "")));
   icons();
 }
@@ -376,7 +377,7 @@ async function loadOrCreateEvent() {
   for (const k of Object.keys(KINDS)) {
     let row = (invs || []).find((r) => r.kind === k);
     if (!row) {
-      const res = await sb.from("invitations").insert({ event_id: eventId, kind: k, data: { ...base, opening: KINDS[k].opening } }).select().single();
+      const res = await sb.from("invitations").insert({ event_id: eventId, kind: k, data: { ...base, opening: KINDS[k].opening, hennaScene: KINDS[k].hennaScene || "drawn" } }).select().single();
       if (res.error) return toast("❌ " + res.error.message);
       row = res.data;
     }
@@ -500,6 +501,14 @@ $("openingSelector").addEventListener("click", (e) => {
   const b = e.target.closest("[data-opening]");
   if (!b) return;
   eventData.opening = b.dataset.opening;
+  saveState();
+  renderEditor();
+});
+
+$("sceneSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-scene]");
+  if (!b) return;
+  eventData.hennaScene = b.dataset.scene;
   saveState();
   renderEditor();
 });

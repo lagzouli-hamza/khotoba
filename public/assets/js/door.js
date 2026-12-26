@@ -192,6 +192,41 @@ function textLayer(ev, guestName) {
   return s;
 }
 
+// ---------- Décor photo réaliste (salon marocain) ----------
+// Photo 9:16 (assets/img/salon-henna.jpg), coordonnées ramenées au repère 1080x1920
+function photoScene(monogram) {
+  const glow = (x, y, r, i) => `<circle class="gl" data-i="${i}" cx="${x}" cy="${y}" r="${r}" fill="url(#sglow)" style="mix-blend-mode:screen"/>`;
+  return `<defs><radialGradient id="sglow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset=".4" stop-color="#ffbe5c" stop-opacity=".18"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>
+    <image href="/assets/img/salon-henna.jpg" x="0" y="0" width="1080" height="1920" preserveAspectRatio="xMidYMid slice"/>
+    ${glow(540, 1300, 150, 0)}${glow(86, 1770, 110, 7)}${glow(164, 1815, 80, 8)}${glow(993, 1770, 110, 9)}${glow(914, 1815, 80, 10)}
+    ${glow(114, 1368, 55, 1)}${glow(157, 1385, 45, 2)}${glow(921, 1385, 45, 5)}${glow(964, 1368, 55, 4)}
+    <text x="303" y="1745" text-anchor="middle" font-family="Pinyon Script,cursive" fill="#3d3a1c" font-size="${Math.min(66, 330 / Math.max(monogram.length, 1))}">${esc(monogram)}</text>
+    <g class="txt"></g><g class="dust"></g>`;
+}
+
+function photoText(ev, guestName) {
+  const L = LABELS[ev.lang] || LABELS.fr;
+  const ar = ev.lang === "ar";
+  const ink = 'fill="#4a4620"';
+  const body = `font-family="${ar ? "Cairo," : ""}Bellefair,Georgia,serif" ${ink}`;
+  const script = `font-family="${ar ? "Aref Ruqaa," : ""}Pinyon Script,cursive" ${ink}`;
+  const d = ev.eventDate ? new Date(ev.eventDate + "T12:00") : null;
+  const f = (o) => (d ? d.toLocaleDateString(L.locale, o) : "");
+  const first = (n) => String(n || "").trim().split(/\s+/)[0] || "";
+  let s = T(0, 424, 40, "بارك الله لكما وبارك عليكما وجمع بينكما في خير", `direction="rtl" font-family="Aref Ruqaa,serif" font-weight="700" ${ink}`);
+  s += T(1, 528, 96, L.welcome, script);
+  if (guestName) s += T(1, 596, 38, `${L.forGuest} ${guestName}`, body);
+  wrap(ev.customMessage, ar ? 44 : 40).slice(0, 3).forEach((l, i) => (s += T(2, 652 + i * 40, ar ? 31 : 33, l, body + (ar ? ' direction="rtl"' : ""))));
+  const couple = `${first(ev.brideName)} & ${first(ev.groomName)}`;
+  s += T(3, 862, Math.min(118, 1500 / Math.max(couple.length, 1)), couple, script);
+  s += T(4, 914, 30, f({ month: "long" }), body) + T(4, 982, 74, d ? d.getDate() : "", body) + T(4, 1018, 30, d ? d.getFullYear() : "", body);
+  const time = ev.eventTime ? `${L.at} ${String(ev.eventTime).replace(":", "h")}` : "";
+  s += `<g class="r" data-k="4" ${ink} font-family="Bellefair,Georgia,serif" font-size="32" text-anchor="middle"><path d="M290 932H460M290 990H460M620 932H790M620 990H790" stroke="#6b6430" stroke-width="2.2"/><text x="375" y="972">${esc(f({ weekday: "long" }))}</text><text x="705" y="972">${esc(time)}</text></g>`;
+  const [place, ...rest] = String(ev.venue || "").split(",");
+  s += T(5, 1068, 42, place.trim(), body) + T(5, 1106, 30, rest.join(",").trim(), body);
+  return s;
+}
+
 // ---------- Montage ----------
 const LOOKS = { emerald: "vert", midnight: "vert", ivory: "creme", terracotta: "rose" };
 const ease = (x) => {
@@ -204,7 +239,8 @@ const AT = [2.6, 3.3, 4.0, 4.8, 5.8, 6.7];
  * Monte la scène dans `host`. Renvoie { open() }. `onDone` est appelé quand tout le texte est apparu.
  */
 export function mountDoor(host, ev, guestName, { onDone, hint = "" } = {}) {
-  const look = ev.doorLook || LOOKS[ev.theme] || "creme";
+  const photo = ev.hennaScene === "photo";
+  const look = ev.doorLook || (photo ? "creme" : LOOKS[ev.theme] || "creme");
   host.innerHTML = `
     <div class="door-stage" data-look="${look}" role="button" tabindex="0" aria-label="${esc(hint)}">
       <svg class="door-scene" viewBox="0 0 1080 1920"></svg>
@@ -215,10 +251,14 @@ export function mountDoor(host, ev, guestName, { onDone, hint = "" } = {}) {
   const stage = host.firstElementChild;
   const q = (s) => stage.querySelector(s);
   const first = (n) => String(n || "").trim()[0] || "";
-  q(".door-scene").innerHTML = scene(`${first(ev.brideName)}&${first(ev.groomName)}`);
-  q(".door-l").innerHTML = door("l");
-  q(".door-r").innerHTML = door("r");
-  q(".txt").innerHTML = textLayer(ev, guestName);
+  const mono = `${first(ev.brideName)}&${first(ev.groomName)}`;
+  q(".door-scene").innerHTML = photo ? photoScene(mono) : scene(mono);
+  const leaf = (id) => photo
+    ? `<image href="/assets/img/porte-henna.jpg" x="0" y="0" width="1080" height="1920" preserveAspectRatio="none"/><rect x="${id === "l" ? 532 : 540}" width="8" height="1920" fill="#000" opacity=".12"/>`
+    : door(id);
+  q(".door-l").innerHTML = leaf("l");
+  q(".door-r").innerHTML = leaf("r");
+  q(".txt").innerHTML = photo ? photoText(ev, guestName) : textLayer(ev, guestName);
 
   const L = q(".door-l");
   const R = q(".door-r");
@@ -246,7 +286,7 @@ export function mountDoor(host, ev, guestName, { onDone, hint = "" } = {}) {
     }
     for (const e of glows) e.setAttribute("opacity", 0.78 + 0.16 * Math.sin(w * 2.1 + e.dataset.i * 1.9) + 0.06 * Math.sin(w * 7.3 + +e.dataset.i));
     for (const e of flames) e.setAttribute("transform", `skewX(${5 * Math.sin(w * 5 + e.dataset.i * 2)}) scale(1 ${1 + 0.1 * Math.sin(w * 8 + e.dataset.i * 3)})`);
-    hang.setAttribute("transform", `rotate(${1.8 * Math.sin(w * 1.3)} 540 1190)`);
+    hang?.setAttribute("transform", `rotate(${1.8 * Math.sin(w * 1.3)} 540 1190)`);
     dustG.innerHTML = dust
       .map((p) => `<circle cx="${(p.x + 18 * Math.sin(w * 0.6 + p.p)).toFixed(1)}" cy="${(1700 - ((p.y + w * p.v) % 1500)).toFixed(1)}" r="${p.s}" fill="#e0a544" opacity="${(o * (0.3 + 0.25 * Math.sin(w * 1.5 + p.p))).toFixed(2)}"/>`)
       .join("");
