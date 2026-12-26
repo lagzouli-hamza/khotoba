@@ -32,6 +32,17 @@ export const PRESETS = {
   },
 };
 
+const HENNA_MESSAGES = {
+  fr: "C'est avec une immense joie que nous vous convions à partager avec nous la soirée du henné, entourés de nos familles et amis.",
+  ar: "بكل مشاعر الفرح والسرور، نتشرف بدعوتكم لمشاركتنا فرحة حفل الحناء. حضوركم يزيد فرحتنا بهجة.",
+  darija: "B'kol farah o soror kan3ardou 3likom bach tcharfouna f lilt l7enna dyalna. L'woujoud dyalkom ghad yfarrahna bzaf, mrahba o alf mrahba!",
+};
+
+/** Message proposé selon la langue et le type d'invitation. */
+export function defaultMessage(lang, kind) {
+  return (kind === "henna" ? HENNA_MESSAGES[lang] : PRESETS[lang]?.message) || PRESETS.fr.message;
+}
+
 const HENNA_HEADING = { fr: "Soirée du Henné", ar: "حفل الحناء", darija: "Lilt l7enna" };
 
 export const THEMES = [
@@ -55,6 +66,13 @@ export const DEFAULT_EVENT = {
   customMessage: PRESETS.fr.message,
   opening: "porte", // "porte" (par défaut) | "envelope"
   doorLook: "", // couleurs de la porte: "" (selon le thème) | "creme" | "vert" | "rose"
+};
+
+// Nouveau compte: rien de la démo, l'utilisateur remplit ses propres infos
+export const NEW_EVENT = {
+  ...DEFAULT_EVENT,
+  brideName: "", groomName: "", families: "",
+  eventDate: "", eventTime: "", venue: "", mapsLink: "", customMessage: "",
 };
 
 export const OPENINGS = [
