@@ -4,8 +4,8 @@
 //      optional WHATSAPP_TEMPLATE (+ WHATSAPP_TEMPLATE_LANG, default "fr")
 //      Template body must have 3 variables: {{1}} guest name, {{2}} couple, {{3}} invite link.
 //   2) Green-API (QR-code linked WhatsApp): GREEN_API_ID + GREEN_API_TOKEN (+ GREEN_API_URL)
-const SUPABASE_URL = "https://einzgptjngiuioszpqxq.supabase.co";
-const SUPABASE_KEY = "sb_publishable_A_KwRRAUoa51T2MR3z1QKw_64Y1rPhV";
+const SUPABASE_URL = "https://vetmwiuhexqnasbmiruj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_VVZQk2N6j0arvBO13gZ7ow_91ssiAaD";
 
 async function sb(path, jwt, init = {}) {
   const r = await fetch(`${SUPABASE_URL}${path}`, {

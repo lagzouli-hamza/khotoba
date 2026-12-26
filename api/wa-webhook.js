@@ -1,8 +1,8 @@
 // Green-API webhook: updates "Vu" (read receipts) and RSVP from WhatsApp replies.
 // In Green-API console set: webhookUrl = https://<site>/api/wa-webhook
 // and webhookUrlToken = the shared secret (also stored in Supabase private.settings).
-const SUPABASE_URL = "https://einzgptjngiuioszpqxq.supabase.co";
-const SUPABASE_KEY = "sb_publishable_A_KwRRAUoa51T2MR3z1QKw_64Y1rPhV";
+const SUPABASE_URL = "https://vetmwiuhexqnasbmiruj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_VVZQk2N6j0arvBO13gZ7ow_91ssiAaD";
 
 async function rpc(args) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/wa_webhook`, {

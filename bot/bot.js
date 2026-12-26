@@ -18,8 +18,8 @@ import pino from "pino";
 import qrcode from "qrcode-terminal";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SUPABASE_URL = "https://einzgptjngiuioszpqxq.supabase.co";
-const SUPABASE_KEY = "sb_publishable_A_KwRRAUoa51T2MR3z1QKw_64Y1rPhV";
+const SUPABASE_URL = "https://vetmwiuhexqnasbmiruj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_VVZQk2N6j0arvBO13gZ7ow_91ssiAaD";
 const SITE_URL = (process.env.SITE_URL || "https://khotoba-iota.vercel.app").replace(/\/$/, "");
 // Session WhatsApp (volume Railway monté sur /app/.wwebjs_auth)
 const AUTH_DIR = process.env.WA_AUTH_DIR || path.join(__dirname, ".wwebjs_auth", "baileys");
