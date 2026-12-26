@@ -126,12 +126,12 @@ function render() {
   const b = (ev.brideName || " ").trim();
   const g = (ev.groomName || " ").trim();
   $("introGuest").textContent = guest.name || t.dear;
-  $("letterNames").textContent = `${b.split(" ")[0]} & ${g.split(" ")[0]}`;
   const mono = `${b[0] || ""}&${g[0] || ""}`;
   $("monoL").textContent = mono;
   $("monoR").textContent = mono;
 
   renderCard($("card"), ev, guest.name);
+  renderCard($("flyCard"), ev, guest.name); // la même carte, dans l'enveloppe
 
   if (/^https?:\/\//i.test(ev.mapsLink || "")) {
     $("mapsBtn").href = ev.mapsLink;
@@ -154,8 +154,8 @@ function render() {
   else if (guest.status === "Décliné") setRsvpUI("Décliné");
 
   // Révélation en cascade
-  document.querySelectorAll("#content [data-reveal], #content .panel").forEach((el, i) => {
-    el.style.transitionDelay = `${0.35 + i * 0.12}s`;
+  document.querySelectorAll("#content .panel").forEach((el, i) => {
+    el.style.transitionDelay = `${0.15 + i * 0.12}s`;
   });
 }
 
@@ -179,13 +179,12 @@ function gold() {
   return [s.getPropertyValue("--seal1").trim(), s.getPropertyValue("--seal2").trim(), "#ffffff", s.getPropertyValue("--gold").trim()];
 }
 
+// Confettis sur les côtés: les prénoms restent lisibles
 function celebrate() {
   const colors = gold();
-  confetti({ particleCount: 120, spread: 100, startVelocity: 38, origin: { y: 0.35 }, colors, shapes: ["circle", "square"] });
-  setTimeout(() => {
-    confetti({ particleCount: 60, angle: 60, spread: 60, origin: { x: 0, y: 0.7 }, colors });
-    confetti({ particleCount: 60, angle: 120, spread: 60, origin: { x: 1, y: 0.7 }, colors });
-  }, 350);
+  const base = { particleCount: 45, spread: 55, startVelocity: 42, colors, disableForReducedMotion: true };
+  confetti({ ...base, angle: 65, origin: { x: 0, y: 0.75 } });
+  confetti({ ...base, angle: 115, origin: { x: 1, y: 0.75 } });
 }
 
 // Ouverture "Porte marocaine": la scène est en haut de la page, le reste apparaît après le texte
@@ -206,22 +205,82 @@ function startDoor() {
   });
 }
 
+function showContent() {
+  $("intro").hidden = true;
+  document.body.classList.remove("locked");
+  $("content").classList.add("show");
+  celebrate();
+}
+
+// 1) le sceau se brise -> 2) le rabat s'ouvre -> 3) la carte sort de l'enveloppe
+// -> 4) l'enveloppe tombe et la carte prend exactement sa place dans la page.
 function openInvitation() {
   if (opened) return;
   opened = true;
-  const intro = $("intro");
-  intro.classList.add("opening");
   navigator.vibrate?.(30);
+  const intro = $("intro");
+  const env = $("envelope");
+  if (!env.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return showContent();
 
-  // 1) le sceau se brise -> 2) le rabat s'ouvre -> 3) la lettre sort -> 4) la carte apparaît
-  setTimeout(() => confetti({ particleCount: 40, spread: 55, startVelocity: 22, origin: { y: 0.55 }, colors: gold(), scalar: 0.8, ticks: 120 }), 250);
-  setTimeout(() => intro.classList.add("revealing"), 2000);
-  setTimeout(() => {
-    intro.classList.add("gone");
-    document.body.classList.remove("locked");
-    $("content").classList.add("show");
-    celebrate();
-  }, 2350);
+  const floating = getComputedStyle(env).transform;
+  intro.classList.add("opening");
+  const q = (sel) => env.querySelector(sel);
+  const run = (el, frames, duration, delay = 0, easing = "ease") => el.animate(frames, { duration, delay, easing, fill: "both" });
+  run(env, [{ transform: floating }, { transform: "none" }], 300);
+
+  // --- Sceau
+  const T_FLAP = 520, D_FLAP = 850, T_OUT = 1250, D_OUT = 1500, T_FLY = T_OUT + D_OUT, D_FLY = 950;
+  const half = (el, dir) => run(el, [
+    { transform: "none", opacity: 1, easing: "ease-out" },
+    { transform: `translate(${dir * 9}px, -5px) rotate(${dir * 7}deg)`, opacity: 1, offset: 0.25, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" },
+    { opacity: 1, offset: 0.7 },
+    { transform: `translate(${dir * 46}px, 230px) rotate(${dir * 75}deg)`, opacity: 0 },
+  ], 950, 60);
+  half(q(".seal .left"), -1);
+  half(q(".seal .right"), 1);
+
+  // --- Rabat: passe derrière la carte pile à la verticale (90°)
+  run(q(".env-flap"), [
+    { transform: "rotateX(0deg)", zIndex: 4, easing: "cubic-bezier(0.5, 0, 0.9, 0.7)" },
+    { transform: "rotateX(90deg)", zIndex: 4, offset: 0.5 },
+    { transform: "rotateX(90deg)", zIndex: 1, offset: 0.5, easing: "cubic-bezier(0.1, 0.3, 0.4, 1)" },
+    { transform: "rotateX(180deg)", zIndex: 1 },
+  ], D_FLAP, T_FLAP, "linear");
+
+  // --- Carte: positions mesurées, relatives à l'enveloppe au repos
+  const target = $("card").getBoundingClientRect();
+  const intrinsic = intro.getBoundingClientRect();
+  const w = env.offsetWidth, h = env.offsetHeight;
+  const ex = intrinsic.left + env.offsetLeft, ey = intrinsic.top + env.offsetTop;
+  const fly = $("flyCard");
+  fly.style.width = `${target.width}px`;
+  const s0 = (w * 0.9) / target.width;
+  const cardH = target.height * s0;
+  const x0 = w * 0.05, y0 = h * 0.07;
+  const top = Math.max(14, Math.min(target.top, (innerHeight - cardH) / 2)) - ey; // haut de la carte une fois sortie
+  const drop = Math.max(0, top + cardH - h * 0.7); // l'enveloppe descend pour lui laisser la place
+  const gone = Math.max(drop, innerHeight - ey) + h; // puis quitte l'écran (rabat compris)
+  const at = (x, y, s) => ({ transform: `translate(${x}px, ${y}px) scale(${s})` });
+
+  // La carte est dans la poche, qui bouge avec l'enveloppe: même courbe et même durée pour les deux
+  const outEase = "cubic-bezier(0.45, 0, 0.2, 1)", flyEase = "cubic-bezier(0.5, 0, 0.15, 1)";
+  const total = D_OUT + D_FLY, cut = D_OUT / total;
+  run(fly, [{ visibility: "visible" }, { visibility: "visible" }], 1, 0);
+  const last = run(fly, [
+    { ...at(x0, y0, s0), easing: outEase },
+    { ...at(x0, top - drop, s0), offset: cut, easing: flyEase },
+    at(target.left - ex, target.top - ey - gone, 1),
+  ], total, T_OUT, "linear");
+  for (const sel of [".env-back", ".env-pocket", ".env-front", ".env-flap"]) {
+    run(q(sel), [
+      { translate: "0px 0px", easing: outEase },
+      { translate: `0px ${drop}px`, offset: cut, easing: flyEase },
+      { translate: `0px ${gone}px` },
+    ], total, T_OUT, "linear");
+  }
+  run(document.querySelector(".glow"), [{ opacity: 0 }, { opacity: 0.32, offset: 0.55 }, { opacity: 0 }], total, T_OUT, "linear");
+
+  last.onfinish = showContent;
 }
 
 $("seal").addEventListener("click", (e) => { e.stopPropagation(); openInvitation(); });

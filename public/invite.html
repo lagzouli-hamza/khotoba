@@ -26,6 +26,7 @@
 
     <!-- ===== Ouverture: enveloppe + sceau ===== -->
     <section id="intro" hidden>
+      <div class="glow"></div>
       <div class="intro-top">
         <div class="bism">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div class="kicker i18n" data-t="personal"></div>
@@ -33,14 +34,26 @@
       </div>
 
       <div class="env" id="envelope" role="button" tabindex="0" aria-label="Ouvrir l'invitation">
-        <div class="burst"></div>
         <div class="env-back"></div>
-        <div class="env-letter">
-          <div class="l-kicker i18n" data-t="khotoba"></div>
-          <div class="l-names" id="letterNames"></div>
+        <div class="env-pocket"><div id="flyCard" class="k-card" aria-hidden="true"></div></div>
+        <svg class="env-front" viewBox="0 0 340 234" preserveAspectRatio="none" aria-hidden="true">
+          <path class="side" d="M0 0 L172 132 L0 234Z" />
+          <path class="side" d="M340 0 L168 132 L340 234Z" />
+          <path class="bottom" d="M0 234 L152 119 Q170 105 188 119 L340 234Z" />
+          <path class="trim" d="M0 234 L152 119 Q170 105 188 119 L340 234" />
+        </svg>
+        <div class="env-flap">
+          <svg class="face" viewBox="0 0 340 150" preserveAspectRatio="none" aria-hidden="true">
+            <path class="paper" d="M0 0 H340 L188 137 Q170 153 152 137Z" />
+            <path class="trim" d="M0 0 L152 137 Q170 153 188 137 L340 0" />
+            <path class="trim thin" d="M24 8 L156 126 Q170 138 184 126 L316 8" />
+          </svg>
+          <svg class="inside" viewBox="0 0 340 150" preserveAspectRatio="none" aria-hidden="true">
+            <path class="paper" d="M0 0 H340 L188 137 Q170 153 152 137Z" />
+            <path class="liner" d="M22 3 H318 L184 124 Q170 136 156 124Z" />
+            <path class="trim thin" d="M22 3 H318 L184 124 Q170 136 156 124Z" />
+          </svg>
         </div>
-        <div class="env-front"></div>
-        <div class="env-flap"><div class="face"></div><div class="inside"></div></div>
         <button class="seal" id="seal" aria-label="Ouvrir">
           <span class="seal-ring"></span>
           <span class="half left"><span id="monoL"></span></span>
