@@ -1,6 +1,6 @@
 // Page invité: ouverture animée (enveloppe + sceau), carte, compte à rebours, QR, RSVP.
 /* global confetti, QRCode, html2canvas */
-import { sb, DEFAULT_EVENT, renderCard } from "./shared.js";
+import { sb, esc, BRANCH, DEFAULT_EVENT, cardHeading, formatDate, renderCard } from "./shared.js";
 import { mountDoor } from "./door.js";
 
 const $ = (id) => document.getElementById(id);
@@ -11,30 +11,30 @@ const isPreview = params.get("preview") === "1";
 
 const T = {
   fr: {
-    personal: "Invitation personnelle", khotoba: "Khotoba", dear: "Cher invité", tap: "Touchez le sceau pour ouvrir",
+    personal: "Invitation personnelle pour", open: "Ouvrir l'invitation", dear: "Cher invité",
     countdown: "Le grand jour dans", d: "Jours", h: "Heures", m: "Min", s: "Sec", maps: "Voir l'itinéraire",
     pass: "Votre pass d'entrée", passHint: "Présentez ce QR code à l'entrée",
-    rsvpTitle: "Serez-vous des nôtres ?", yes: "Je serai là ✨", no: "Je ne pourrai pas",
+    rsvpTitle: "Serez-vous des nôtres ?", yes: "Je serai là", no: "Je ne pourrai pas",
     confirmed: "Merci ! Votre présence est confirmée ✨", declined: "Merci pour votre réponse 🙏",
     sending: "Envoi…", error: "Une erreur est survenue, réessayez.", notFound: "Invitation introuvable.",
     doorTap: "Touchez la porte pour l'ouvrir", downloadPass: "Télécharger mon pass (QR)",
     download: "Télécharger l'invitation", preview: "Aperçu — les réponses ne sont pas enregistrées",
   },
   ar: {
-    personal: "دعوة شخصية", khotoba: "خطوبة", dear: "ضيفنا الكريم", tap: "المس الختم لفتح الدعوة",
+    personal: "دعوة شخصية إلى", open: "افتح الدعوة", dear: "ضيفنا الكريم",
     countdown: "باقي على اليوم الموعود", d: "أيام", h: "ساعات", m: "دقائق", s: "ثواني", maps: "الموقع على الخريطة",
     pass: "بطاقة الدخول", passHint: "يرجى تقديم هذا الرمز عند الدخول",
-    rsvpTitle: "هل ستشاركنا فرحتنا؟", yes: "سأحضر بإذن الله ✨", no: "أعتذر عن الحضور",
+    rsvpTitle: "هل ستشاركنا فرحتنا؟", yes: "سأحضر بإذن الله", no: "أعتذر عن الحضور",
     confirmed: "شكراً! تم تأكيد حضوركم ✨", declined: "شكراً على ردكم 🙏",
     sending: "جارٍ الإرسال…", error: "حدث خطأ، حاول مرة أخرى.", notFound: "الدعوة غير موجودة.",
     doorTap: "المس الباب لفتحه", downloadPass: "تحميل بطاقة الدخول",
     download: "تحميل الدعوة", preview: "معاينة — لا يتم حفظ الردود",
   },
   darija: {
-    personal: "Da3wa chakhsiya", khotoba: "Khotoba", dear: "Daifna l3aziz", tap: "Brk 3la l khatm bach tft7",
+    personal: "Da3wa chakhsiya l", open: "7ell l invitation", dear: "Daifna l3aziz",
     countdown: "Ba9i l nhar l kbir", d: "Ayam", h: "Sa3at", m: "D9aye9", s: "Tawani", maps: "Chouf l blassa f Maps",
     pass: "Pass dyal dkhoul", passHint: "Werri had QR code f lbab",
-    rsvpTitle: "Wach ghadi tji m3ana ?", yes: "Ah, ghadi nji ✨", no: "Smahli, ma n9derch",
+    rsvpTitle: "Wach ghadi tji m3ana ?", yes: "Ah, ghadi nji", no: "Smahli, ma n9derch",
     confirmed: "Choukran! T-confirma l7odour dyalk ✨", declined: "Choukran 3la jawab dyalk 🙏",
     sending: "Kan-sift…", error: "Kayn chi mochkil, 3awd jreb.", notFound: "Had l invitation ma kaynach.",
     doorTap: "Brk 3la lbab bach y7l", downloadPass: "Telecharger l pass (QR)",
@@ -117,7 +117,7 @@ function applyText() {
   t = T[ev.lang] || T.fr;
   document.documentElement.lang = ev.lang === "ar" ? "ar" : "fr";
   document.body.dir = ev.lang === "ar" ? "rtl" : "ltr";
-  document.body.className = `theme-${ev.theme || "emerald"} locked`;
+  document.body.className = `theme-${ev.theme || "olivier"} locked`;
   document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t[el.dataset.t] || ""));
 }
 
@@ -126,15 +126,17 @@ function render() {
   const b = (ev.brideName || " ").trim();
   const g = (ev.groomName || " ").trim();
   $("introGuest").textContent = guest.name || t.dear;
-  const mono = `${b[0] || ""}&${g[0] || ""}`;
-  $("monoL").textContent = mono;
-  $("monoR").textContent = mono;
+  $("introHeading").textContent = cardHeading(ev);
+  $("introNames").textContent = `${b.split(" ")[0]} & ${g.split(" ")[0]}`;
+  document.querySelectorAll(".seal .half").forEach((el) => (el.innerHTML = sealSVG(`${b[0] || ""}&${g[0] || ""}`)));
+  document.querySelectorAll(".decor i").forEach((el) => (el.innerHTML = BRANCH));
 
   renderCard($("card"), ev, guest.name);
   renderCard($("flyCard"), ev, guest.name); // la même carte, dans l'enveloppe
 
   if (/^https?:\/\//i.test(ev.mapsLink || "")) {
     $("mapsBtn").href = ev.mapsLink;
+    $("placeName").textContent = ev.venue || "";
     $("mapsBtn").hidden = false;
   }
 
@@ -142,11 +144,12 @@ function render() {
   const qrText = sendId ? `KHOTOBA:${sendId}` : guestId ? `KHOTOBA:${guestId}` : `KHOTOBA|${guest.name || "Invite"}|${ev.eventDate}`;
   $("qrcode").innerHTML = "";
   try {
-    new QRCode($("qrcode"), { text: qrText, width: 132, height: 132, colorDark: "#111111", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+    new QRCode($("qrcode"), { text: qrText, width: 168, height: 168, colorDark: "#111111", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
   } catch (e) {
     console.warn("QR:", e.message);
   }
   $("qrName").textContent = guest.name || t.dear;
+  $("qrEvent").textContent = [`${b.split(" ")[0]} & ${g.split(" ")[0]}`, formatDate(ev.eventDate, ev.lang), ev.eventTime].filter(Boolean).join(" · ");
 
   eventAt = new Date(`${ev.eventDate}T${ev.eventTime || "00:00"}:00`);
   tickCountdown();
@@ -154,7 +157,7 @@ function render() {
   else if (guest.status === "Décliné") setRsvpUI("Décliné");
 
   // Révélation en cascade
-  document.querySelectorAll("#content .panel").forEach((el, i) => {
+  document.querySelectorAll("#content .panel, #downloadBtn").forEach((el, i) => {
     el.style.transitionDelay = `${0.15 + i * 0.12}s`;
   });
 }
@@ -162,7 +165,7 @@ function render() {
 function tickCountdown() {
   const diff = eventAt ? eventAt.getTime() - Date.now() : 0;
   if (!(diff > 0)) {
-    $("countdownPanel").querySelector(".countdown").style.display = "none";
+    $("countdownPanel").hidden = true; // date passée ou absente
     return;
   }
   const pad = (n) => String(Math.floor(n)).padStart(2, "0");
@@ -173,6 +176,32 @@ function tickCountdown() {
 }
 
 // ---------------- Ouverture ----------------
+// Cire coulée: bord irrégulier, anneau pressé, initiales des fiancés
+function sealSVG(mono) {
+  const pts = Array.from({ length: 48 }, (_, i) => {
+    const a = (i / 48) * Math.PI * 2;
+    const r = 55 + 2.6 * Math.sin(a * 5 + 0.6) + 1.9 * Math.sin(a * 8 + 2);
+    return [60 + r * Math.cos(a), 60 + r * Math.sin(a)];
+  });
+  const mid = (p, q) => `${((p[0] + q[0]) / 2).toFixed(1)} ${((p[1] + q[1]) / 2).toFixed(1)}`;
+  const blob = `M${mid(pts[47], pts[0])}` + pts.map((p, i) => `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${mid(p, pts[(i + 1) % 48])}`).join("") + "Z";
+  return `<svg viewBox="0 0 120 120">
+    <defs>
+      <radialGradient id="wax" cx="34%" cy="28%" r="85%"><stop offset="0" style="stop-color:var(--seal1)"/><stop offset=".55" style="stop-color:var(--seal2)"/><stop offset="1" style="stop-color:var(--seal3)"/></radialGradient>
+      <linearGradient id="press" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--seal3)"/><stop offset=".5" style="stop-color:var(--seal2)"/><stop offset="1" style="stop-color:var(--seal1)"/></linearGradient>
+    </defs>
+    <path d="${blob}" transform="translate(1.5 5)" fill="#2a1804" opacity=".28"/>
+    <path d="${blob}" fill="url(#wax)"/>
+    <circle cx="60" cy="60" r="41" fill="url(#press)" opacity=".55"/>
+    <circle cx="60" cy="60" r="41" fill="none" stroke="url(#press)" stroke-width="3"/>
+    <circle cx="60" cy="60" r="35" fill="none" style="stroke:var(--seal3)" stroke-width="1" opacity=".5"/>
+    <g text-anchor="middle" font-family="Playfair Display, Aref Ruqaa, serif" font-weight="600" font-size="25" direction="ltr">
+      <text x="60.8" y="69.8" style="fill:var(--seal1)" opacity=".8">${esc(mono)}</text>
+      <text x="60" y="69" style="fill:var(--seal3)">${esc(mono)}</text>
+    </g>
+  </svg>`;
+}
+
 let opened = false;
 function gold() {
   const s = getComputedStyle(document.body);
@@ -212,8 +241,8 @@ function showContent() {
   celebrate();
 }
 
-// 1) le sceau se brise -> 2) le rabat s'ouvre -> 3) la carte sort de l'enveloppe
-// -> 4) l'enveloppe tombe et la carte prend exactement sa place dans la page.
+// 1) le sceau se brise -> 2) le rabat se lève -> 3) l'enveloppe glisse vers le bas
+// pendant que la carte monte exactement à sa place dans la page.
 function openInvitation() {
   if (opened) return;
   opened = true;
@@ -221,71 +250,38 @@ function openInvitation() {
   const intro = $("intro");
   const env = $("envelope");
   if (!env.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return showContent();
-
-  const floating = getComputedStyle(env).transform;
   intro.classList.add("opening");
   const q = (sel) => env.querySelector(sel);
   const run = (el, frames, duration, delay = 0, easing = "ease") => el.animate(frames, { duration, delay, easing, fill: "both" });
-  run(env, [{ transform: floating }, { transform: "none" }], 300);
 
   // --- Sceau
-  const T_FLAP = 520, D_FLAP = 850, T_OUT = 1250, D_OUT = 1500, T_FLY = T_OUT + D_OUT, D_FLY = 950;
   const half = (el, dir) => run(el, [
     { transform: "none", opacity: 1, easing: "ease-out" },
-    { transform: `translate(${dir * 9}px, -5px) rotate(${dir * 7}deg)`, opacity: 1, offset: 0.25, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" },
-    { opacity: 1, offset: 0.7 },
-    { transform: `translate(${dir * 46}px, 230px) rotate(${dir * 75}deg)`, opacity: 0 },
-  ], 950, 60);
+    { transform: `translate(${dir * 11}px, -6px) rotate(${dir * 7}deg)`, opacity: 1, offset: 0.28, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" },
+    { opacity: 1, offset: 0.75 },
+    { transform: `translate(${dir * 60}px, ${Math.round(innerHeight * 0.5)}px) rotate(${dir * 80}deg)`, opacity: 0 },
+  ], 1000, 60);
   half(q(".seal .left"), -1);
   half(q(".seal .right"), 1);
 
-  // --- Rabat: passe derrière la carte pile à la verticale (90°)
-  run(q(".env-flap"), [
-    { transform: "rotateX(0deg)", zIndex: 4, easing: "cubic-bezier(0.5, 0, 0.9, 0.7)" },
-    { transform: "rotateX(90deg)", zIndex: 4, offset: 0.5 },
-    { transform: "rotateX(90deg)", zIndex: 1, offset: 0.5, easing: "cubic-bezier(0.1, 0.3, 0.4, 1)" },
-    { transform: "rotateX(180deg)", zIndex: 1 },
-  ], D_FLAP, T_FLAP, "linear");
+  // --- Rabat: se lève vers nous puis passe au-dessus de l'écran
+  run(q(".env-flap"), [{ transform: "rotateX(0deg)" }, { transform: "rotateX(100deg)" }], 800, 560, "cubic-bezier(0.5, 0, 0.75, 0.6)");
 
-  // --- Carte: positions mesurées, relatives à l'enveloppe au repos
+  // --- Carte: dépasse un peu dans l'enveloppe, puis monte à sa place
   const target = $("card").getBoundingClientRect();
-  const intrinsic = intro.getBoundingClientRect();
-  const w = env.offsetWidth, h = env.offsetHeight;
-  const ex = intrinsic.left + env.offsetLeft, ey = intrinsic.top + env.offsetTop;
   const fly = $("flyCard");
   fly.style.width = `${target.width}px`;
-  const s0 = (w * 0.9) / target.width;
-  const cardH = target.height * s0;
-  const x0 = w * 0.05, y0 = h * 0.07;
-  const top = Math.max(14, Math.min(target.top, (innerHeight - cardH) / 2)) - ey; // haut de la carte une fois sortie
-  const drop = Math.max(0, top + cardH - h * 0.7); // l'enveloppe descend pour lui laisser la place
-  const gone = Math.max(drop, innerHeight - ey) + h; // puis quitte l'écran (rabat compris)
+  fly.style.visibility = "visible";
+  const s0 = 0.93, inset = (target.width * (1 - s0)) / 2, low = target.top + innerHeight * 0.13;
   const at = (x, y, s) => ({ transform: `translate(${x}px, ${y}px) scale(${s})` });
-
-  // La carte est dans la poche, qui bouge avec l'enveloppe: même courbe et même durée pour les deux
-  const outEase = "cubic-bezier(0.45, 0, 0.2, 1)", flyEase = "cubic-bezier(0.5, 0, 0.15, 1)";
-  const total = D_OUT + D_FLY, cut = D_OUT / total;
-  run(fly, [{ visibility: "visible" }, { visibility: "visible" }], 1, 0);
-  const last = run(fly, [
-    { ...at(x0, y0, s0), easing: outEase },
-    { ...at(x0, top - drop, s0), offset: cut, easing: flyEase },
-    at(target.left - ex, target.top - ey - gone, 1),
-  ], total, T_OUT, "linear");
-  for (const sel of [".env-back", ".env-pocket", ".env-front", ".env-flap"]) {
-    run(q(sel), [
-      { translate: "0px 0px", easing: outEase },
-      { translate: `0px ${drop}px`, offset: cut, easing: flyEase },
-      { translate: `0px ${gone}px` },
-    ], total, T_OUT, "linear");
-  }
-  run(document.querySelector(".glow"), [{ opacity: 0 }, { opacity: 0.32, offset: 0.55 }, { opacity: 0 }], total, T_OUT, "linear");
-
+  const T_OUT = 1250, D_OUT = 1650, ease = "cubic-bezier(0.55, 0, 0.15, 1)";
+  const last = run(fly, [at(target.left + inset, low, s0), at(target.left, target.top, 1)], D_OUT, T_OUT, ease);
+  run(q(".env-front"), [{ transform: "none" }, { transform: "translateY(112%)" }], D_OUT, T_OUT, ease);
+  run(q(".env-back"), [{ opacity: 1 }, { opacity: 0 }], D_OUT * 0.7, T_OUT + D_OUT * 0.2, "linear");
   last.onfinish = showContent;
 }
 
-$("seal").addEventListener("click", (e) => { e.stopPropagation(); openInvitation(); });
-$("envelope").addEventListener("click", openInvitation);
-$("envelope").addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && openInvitation());
+$("envelope").addEventListener("click", openInvitation); // le sceau et le bouton sont dedans
 
 // ---------------- RSVP ----------------
 function setRsvpUI(status) {
@@ -316,8 +312,23 @@ $("rsvpNo").addEventListener("click", () => sendRsvp("Décliné"));
 // ---------------- Téléchargement ----------------
 $("downloadBtn").addEventListener("click", async () => {
   const bg = getComputedStyle(document.body).getPropertyValue("--page").trim();
-  const target = ev.opening === "porte" ? $("passPanel") : $("captureArea");
-  const canvas = await html2canvas(target, { scale: 2, useCORS: true, backgroundColor: bg });
+  // Carte + pass l'un sous l'autre (la porte n'a pas de carte: pass seul)
+  const parts = ev.opening === "porte" ? [$("passPanel")] : [$("card"), $("passPanel")];
+  const shots = [];
+  for (const el of parts) shots.push(await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: bg, y: -24, height: el.offsetHeight + 48 }));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(...shots.map((c) => c.width)) + 80;
+  canvas.height = shots.reduce((n, c) => n + c.height, 0);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  let y = 0;
+  for (const c of shots) { ctx.drawImage(c, 40, y); y += c.height; }
+  // html2canvas laisse le QR vide: on le redessine à sa place (le pass est la dernière image)
+  const pass = $("passPanel").getBoundingClientRect(), qr = $("qrcode").getBoundingClientRect();
+  const top = canvas.height - shots.at(-1).height;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage($("qrcode").querySelector("canvas"), 40 + (qr.left - pass.left) * 2, top + (qr.top - pass.top + 24) * 2, qr.width * 2, qr.height * 2);
   const a = document.createElement("a");
   a.download = `invitation-${(guest.name || "khotoba").replace(/\s+/g, "_")}.png`;
   a.href = canvas.toDataURL("image/png");
@@ -337,9 +348,9 @@ $("downloadBtn").addEventListener("click", async () => {
   }
   if (!ok) {
     $("intro").hidden = false;
-    $("introGuest").textContent = t.notFound;
-    $("envelope").style.display = "none";
-    document.querySelector(".intro-hint").style.display = "none";
+    $("envelope").hidden = true;
+    $("introError").textContent = t.notFound;
+    $("introError").hidden = false;
     return;
   }
   if (ev.opening === "porte") startDoor();

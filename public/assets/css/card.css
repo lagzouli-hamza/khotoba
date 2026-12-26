@@ -12,6 +12,11 @@
   box-shadow: 0 30px 60px -25px rgba(10, 25, 20, 0.55);
   font-family: "Plus Jakarta Sans", sans-serif;
 }
+.k-card.theme-olivier {
+  --bg1: #fffcf4; --bg2: #f7efdd; --fg: #1b4332; --muted: #5d5546;
+  --accent: #8a6524; --accent-soft: rgba(176, 138, 62, 0.09); --line: rgba(176, 138, 62, 0.6);
+  --leaf: #c0714f; --name-font: "Bellefair", "Aref Ruqaa", serif; --name-size: 54px;
+}
 .k-card.theme-ivory {
   --bg1: #fffdf8; --bg2: #f1e7d3; --fg: #3b2f25; --muted: rgba(59, 47, 37, 0.7);
   --accent: #b08a3e; --accent-soft: rgba(176, 138, 62, 0.12); --line: rgba(176, 138, 62, 0.45);
@@ -33,6 +38,12 @@
   background-image: url("data:image/svg+xml,%3Csvg width='64' height='64' viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23D4AF37' stroke-width='1'%3E%3Cpath d='M32 2l8.5 21.5L62 32l-21.5 8.5L32 62l-8.5-21.5L2 32l21.5-8.5z'/%3E%3Ccircle cx='32' cy='32' r='7'/%3E%3C/g%3E%3C/svg%3E");
 }
 .theme-ivory .k-card__pattern { opacity: 0.12; }
+
+/* Rameaux dans les coins, au-dessus de l'arc */
+.k-corner { position: absolute; top: 6px; width: 104px; color: var(--leaf, var(--accent)); opacity: 0.8; pointer-events: none; }
+.k-corner svg { display: block; width: 100%; height: auto; }
+.k-corner--l { left: 6px; }
+.k-corner--r { right: 6px; transform: scaleX(-1); }
 
 .k-card__frame {
   position: relative;
@@ -62,7 +73,7 @@
   color: var(--muted);
 }
 .k-families { margin: 22px 0 8px; font-size: 13px; color: var(--muted); font-style: italic; font-family: "Playfair Display", serif; }
-.k-name { font-family: "Great Vibes", cursive; font-size: 50px; line-height: 1.1; color: var(--fg); }
+.k-name { font-family: var(--name-font, "Great Vibes", "Aref Ruqaa", cursive); font-size: var(--name-size, 50px); line-height: 1.1; color: var(--fg); overflow-wrap: anywhere; }
 .k-amp { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--accent); margin: 2px 0; }
 .k-amp span.l { height: 1px; width: 44px; background: var(--line); }
 .k-amp span.a { font-family: "Playfair Display", serif; font-style: italic; font-size: 22px; }
@@ -109,5 +120,6 @@
 
 @media (max-width: 420px) {
   .k-card__frame { padding: 38px 16px 24px; }
-  .k-name { font-size: 42px; }
+  .k-name { font-size: calc(var(--name-size, 50px) * 0.86); }
+  .k-corner { width: 84px; }
 }

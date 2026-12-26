@@ -228,7 +228,7 @@ function photoText(ev, guestName) {
 }
 
 // ---------- Montage ----------
-const LOOKS = { emerald: "vert", midnight: "vert", ivory: "creme", terracotta: "rose" };
+const LOOKS = { olivier: "creme", emerald: "vert", midnight: "vert", ivory: "creme", terracotta: "rose" };
 const ease = (x) => {
   x = Math.max(0, Math.min(1, x));
   return x * x * (3 - 2 * x);
