@@ -44,7 +44,7 @@ npm run build:css   # régénère public/assets/css/tailwind.css après modif de
 Sans config, le bouton ouvre WhatsApp (wa.me) avec le message prêt.
 
 ### Webhook (Vu ✓✓ + réponses 1/2)
-Green-API › instance › Settings : `webhookUrl = https://khotoba-invite.vercel.app/api/wa-webhook`, `webhookUrlToken = <secret>`, activer *outgoing message status* et *incoming messages*.
+Green-API › instance › Settings : `webhookUrl = https://khotoba-iota.vercel.app/api/wa-webhook`, `webhookUrlToken = <secret>`, activer *outgoing message status* et *incoming messages*.
 
 ## Bot WhatsApp local (scan QR, recommandé)
 Envoi 100% automatique depuis le numéro du client, avec **Vu ✓✓** (ticks bleus) et réponses **1 / 2**.

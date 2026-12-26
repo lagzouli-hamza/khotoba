@@ -113,7 +113,7 @@ module.exports = async (req, res) => {
   if (phone.length < 9) return res.status(400).json({ success: false, error: "Numéro invalide" });
 
   const ev = guest.events?.data || {};
-  const origin = req.headers["x-forwarded-host"] ? `https://${req.headers["x-forwarded-host"]}` : "https://khotoba-invite.vercel.app";
+  const origin = req.headers["x-forwarded-host"] ? `https://${req.headers["x-forwarded-host"]}` : "https://khotoba-iota.vercel.app";
   const link = `${origin}/invite.html?id=${guest.id}`;
 
   let messageId = null;
