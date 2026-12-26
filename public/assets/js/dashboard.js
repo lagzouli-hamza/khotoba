@@ -157,6 +157,7 @@ function renderGuests() {
         <select class="rsvp-select" data-action="status" data-v="${x?.status || "En attente"}" aria-label="Réponse de ${esc(g.name)}" ${x ? "" : 'disabled title="Pas encore envoyé"'}>
           ${["En attente", "Confirmé", "Décliné"].map((st) => `<option ${(x?.status || "En attente") === st ? "selected" : ""}>${st}</option>`).join("")}
         </select>
+        ${x?.status === "Confirmé" ? `<label class="party" title="Nombre de personnes"><i data-lucide="users" class="w-3.5 h-3.5"></i><input type="number" data-action="party" min="1" max="20" inputmode="numeric" value="${x.party_size || ""}" placeholder="?" aria-label="Nombre de personnes avec ${esc(g.name)}" /></label>` : ""}
       </div>
       <div class="col-actions">
         <button class="btn btn-wa !px-3 !py-2 !text-[13px]" data-action="send" ${x?.send_requested ? "disabled" : ""} title="Envoyer l'invitation par WhatsApp">
@@ -189,6 +190,9 @@ function renderGuests() {
     $("sub" + id).textContent = `sur ${sent} envoyée${sent > 1 ? "s" : ""}`;
     bar("bar" + id, n, sent);
   }
+  // Sans réponse au nombre, on compte une personne
+  const people = latest.filter((x) => x.status === "Confirmé").reduce((n, x) => n + (x.party_size || 1), 0);
+  if (people) $("subConfirmed").textContent = `${people} personne${people > 1 ? "s" : ""} au total`;
   icons();
 }
 
@@ -680,11 +684,18 @@ $("guestList").addEventListener("click", async (e) => {
 });
 
 $("guestList").addEventListener("change", (e) => {
-  if (e.target.dataset.action !== "status") return;
+  const field = e.target.dataset.action;
+  if (field !== "status" && field !== "party") return;
   const x = lastSend(e.target.closest("[data-id]").dataset.id);
   if (!x) return;
-  x.status = e.target.value;
-  sb.from("sends").update({ status: x.status }).eq("id", x.id).then(({ error }) => error && toast("❌ " + error.message));
+  if (field === "status") {
+    x.status = e.target.value;
+    if (x.status !== "Confirmé") x.party_size = null;
+  } else {
+    const n = Math.round(Number(e.target.value));
+    x.party_size = n ? Math.min(20, Math.max(1, n)) : null;
+  }
+  sb.from("sends").update({ status: x.status, party_size: x.party_size ?? null }).eq("id", x.id).then(({ error }) => error && toast("❌ " + error.message));
   renderGuests();
 });
 

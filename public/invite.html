@@ -90,6 +90,14 @@
           <button id="rsvpYes" class="btn btn-main"><span class="i18n" data-t="yes"></span></button>
           <button id="rsvpNo" class="btn"><span class="i18n" data-t="no"></span></button>
         </div>
+        <div id="party" class="party" hidden>
+          <p id="partyLabel" class="i18n" data-t="party"></p>
+          <div class="stepper" role="group" aria-labelledby="partyLabel" dir="ltr">
+            <button type="button" id="partyLess" aria-label="−1">−</button>
+            <output id="partyN" aria-live="polite">1</output>
+            <button type="button" id="partyMore" aria-label="+1">+</button>
+          </div>
+        </div>
         <p id="rsvpMsg" class="rsvp-msg" role="status"></p>
       </div>
 

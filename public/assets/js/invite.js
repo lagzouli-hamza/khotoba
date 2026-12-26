@@ -14,7 +14,7 @@ const T = {
     personal: "Invitation personnelle pour", open: "Ouvrir l'invitation", dear: "Cher invité",
     countdown: "Le grand jour dans", d: "Jours", h: "Heures", m: "Min", s: "Sec", maps: "Voir l'itinéraire",
     pass: "Votre pass d'entrée", passHint: "Présentez ce QR code à l'entrée",
-    rsvpTitle: "Serez-vous des nôtres ?", yes: "Je serai là", no: "Je ne pourrai pas",
+    rsvpTitle: "Serez-vous des nôtres ?", yes: "Je serai là", no: "Je ne pourrai pas", party: "Combien serez-vous, vous compris ?",
     confirmed: "Merci ! Votre présence est confirmée ✨", declined: "Merci pour votre réponse 🙏",
     sending: "Envoi…", error: "Une erreur est survenue, réessayez.", notFound: "Invitation introuvable.",
     doorTap: "Touchez la porte pour l'ouvrir", downloadPass: "Télécharger mon pass (QR)",
@@ -24,7 +24,7 @@ const T = {
     personal: "دعوة شخصية إلى", open: "افتح الدعوة", dear: "ضيفنا الكريم",
     countdown: "باقي على اليوم الموعود", d: "أيام", h: "ساعات", m: "دقائق", s: "ثواني", maps: "الموقع على الخريطة",
     pass: "بطاقة الدخول", passHint: "يرجى تقديم هذا الرمز عند الدخول",
-    rsvpTitle: "هل ستشاركنا فرحتنا؟", yes: "سأحضر بإذن الله", no: "أعتذر عن الحضور",
+    rsvpTitle: "هل ستشاركنا فرحتنا؟", yes: "سأحضر بإذن الله", no: "أعتذر عن الحضور", party: "كم سيكون عددكم، أنتم ضمنهم؟",
     confirmed: "شكراً! تم تأكيد حضوركم ✨", declined: "شكراً على ردكم 🙏",
     sending: "جارٍ الإرسال…", error: "حدث خطأ، حاول مرة أخرى.", notFound: "الدعوة غير موجودة.",
     doorTap: "المس الباب لفتحه", downloadPass: "تحميل بطاقة الدخول",
@@ -34,7 +34,7 @@ const T = {
     personal: "Da3wa chakhsiya l", open: "7ell l invitation", dear: "Daifna l3aziz",
     countdown: "Ba9i l nhar l kbir", d: "Ayam", h: "Sa3at", m: "D9aye9", s: "Tawani", maps: "Chouf l blassa f Maps",
     pass: "Pass dyal dkhoul", passHint: "Werri had QR code f lbab",
-    rsvpTitle: "Wach ghadi tji m3ana ?", yes: "Ah, ghadi nji", no: "Smahli, ma n9derch",
+    rsvpTitle: "Wach ghadi tji m3ana ?", yes: "Ah, ghadi nji", no: "Smahli, ma n9derch", party: "Ch7al ghadi tkouno, nta/nti m7soub ?",
     confirmed: "Choukran! T-confirma l7odour dyalk ✨", declined: "Choukran 3la jawab dyalk 🙏",
     sending: "Kan-sift…", error: "Kayn chi mochkil, 3awd jreb.", notFound: "Had l invitation ma kaynach.",
     doorTap: "Brk 3la lbab bach y7l", downloadPass: "Telecharger l pass (QR)",
@@ -95,7 +95,7 @@ async function loadData() {
     const { data, error } = await sb.rpc("get_send", { p_send: sendId });
     if (error || !data) return false;
     ev = { ...ev, ...(data.event || {}) };
-    guest = { ...guest, ...data.guest };
+    guest = { ...guest, ...data.guest, party: data.party };
     return true;
   }
   if (guestId) {
@@ -288,9 +288,37 @@ function setRsvpUI(status) {
   $("rsvpYes").classList.toggle("chosen", status === "Confirmé");
   $("rsvpNo").classList.toggle("chosen", status === "Décliné");
   $("rsvpMsg").textContent = status === "Confirmé" ? t.confirmed : t.declined;
+  // Les anciens liens (?id=) ne gèrent pas le nombre de personnes
+  $("party").hidden = status !== "Confirmé" || !(sendId || isPreview);
+  renderParty();
 }
 
+// Nombre de personnes: enregistré tout seul, un court instant après le dernier appui
+const PARTY_MAX = 20;
+function renderParty() {
+  const n = guest.party || 1;
+  $("partyN").textContent = n;
+  $("partyLess").disabled = n <= 1;
+  $("partyMore").disabled = n >= PARTY_MAX;
+}
+function changeParty(d) {
+  guest.party = Math.min(PARTY_MAX, Math.max(1, (guest.party || 1) + d));
+  renderParty();
+  if (isPreview) return;
+  clearTimeout(changeParty._t);
+  $("rsvpMsg").textContent = t.sending;
+  changeParty._t = setTimeout(async () => {
+    const sent = guest.party;
+    const { data, error } = await sb.rpc("submit_send_rsvp", { p_send: sendId, p_status: "Confirmé", p_party: sent });
+    if (sent === guest.party) $("rsvpMsg").textContent = error || !data ? t.error : t.confirmed;
+  }, 450);
+}
+$("partyLess").addEventListener("click", () => changeParty(-1));
+$("partyMore").addEventListener("click", () => changeParty(1));
+
 async function sendRsvp(status) {
+  clearTimeout(changeParty._t);
+  if (status === "Décliné") guest.party = null;
   if (isPreview || !(guestId || sendId)) {
     setRsvpUI(status);
     return;

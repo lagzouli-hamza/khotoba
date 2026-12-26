@@ -198,6 +198,13 @@ body[dir="rtl"] .flap-text .kicker { letter-spacing: 0; font-family: "Cairo", sa
 .rsvp .btn { padding: 12px 8px; font-size: 14px; }
 .rsvp-msg { min-height: 20px; margin: 14px 0 0; font-size: 14px; color: var(--soft); }
 .rsvp-msg:empty { display: none; }
+.party { margin-top: 20px; }
+.party p { margin: 0 0 10px; font-size: 14.5px; font-weight: 600; }
+.stepper { display: inline-flex; align-items: center; gap: 6px; padding: 5px; border: 1px solid var(--line); border-radius: 99px; background: var(--gold-soft); }
+.stepper button { width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: var(--cta); color: var(--cta-ink); font: 500 24px/1 "Plus Jakarta Sans", sans-serif; cursor: pointer; }
+.stepper button:disabled { opacity: 0.35; cursor: default; }
+.stepper button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.stepper output { min-width: 62px; font: 400 32px/1 "Bellefair", "Playfair Display", serif; font-variant-numeric: lining-nums tabular-nums; }
 
 /* Pass d'entrée en forme de ticket */
 .ticket { margin-top: 14px; padding: 40px 22px 24px; }

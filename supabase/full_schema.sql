@@ -55,6 +55,7 @@ create table public.sends (
   kind text not null check (kind in ('henna','khotoba')),
   snapshot jsonb not null,
   status text not null default 'En attente',
+  party_size int check (party_size between 1 and 20), -- nombre de personnes, null = non précisé
   send_requested boolean not null default false,
   sent boolean not null default false,
   sent_at timestamptz,
@@ -106,17 +107,20 @@ returns json language plpgsql security definer set search_path = '' as $$
 declare r json;
 begin
   update public.sends set seen = true, seen_at = coalesce(seen_at, now()) where id = p_send;
-  select json_build_object('kind', s.kind, 'event', s.snapshot, 'status', s.status,
+  select json_build_object('kind', s.kind, 'event', s.snapshot, 'status', s.status, 'party', s.party_size,
     'guest', json_build_object('name', g.name, 'phone', g.phone, 'status', s.status))
   into r from public.sends s join public.guests g on g.id = s.guest_id where s.id = p_send;
   return r;
 end $$;
 
-create or replace function public.submit_send_rsvp(p_send uuid, p_status text)
+create or replace function public.submit_send_rsvp(p_send uuid, p_status text, p_party int default null)
 returns boolean language plpgsql security definer set search_path = '' as $$
 begin
   if p_status not in ('Confirmé','Décliné') then raise exception 'invalid status'; end if;
-  update public.sends set status = p_status, seen = true, seen_at = coalesce(seen_at, now()), responded_at = now() where id = p_send;
+  if p_party is not null and (p_party < 1 or p_party > 20) then raise exception 'invalid party size'; end if;
+  update public.sends set status = p_status,
+    party_size = case when p_status = 'Confirmé' then coalesce(p_party, party_size) end,
+    seen = true, seen_at = coalesce(seen_at, now()), responded_at = now() where id = p_send;
   return found;
 end $$;
 
@@ -150,7 +154,7 @@ begin
   return true;
 end $$;
 
-grant execute on function public.get_send(uuid), public.submit_send_rsvp(uuid, text),
+grant execute on function public.get_send(uuid), public.submit_send_rsvp(uuid, text, int),
   public.get_invitation(uuid), public.submit_rsvp(uuid, text) to anon, authenticated;
 
 -- ========== Realtime (le dashboard se met à jour tout seul) ==========

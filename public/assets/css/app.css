@@ -169,7 +169,7 @@ body {
 
 .guest-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 132px 136px 238px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 112px 190px 238px;
   gap: 12px;
   align-items: center;
   padding: 12px 16px;
@@ -202,15 +202,22 @@ body {
 .rsvp-select[data-v="Confirmé"] { background-color: #dcebdd; border-color: #a9cbb0; color: #1f5b3d; }
 .rsvp-select[data-v="Décliné"] { background-color: #f8ddd2; border-color: #e5b39f; color: #96331a; }
 .rsvp-select:disabled { background-color: transparent; color: var(--muted); opacity: 0.75; }
+.col-status { display: flex; align-items: center; gap: 6px; }
+.party { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.party input { width: 40px; padding: 5px 2px; border: 1px solid var(--line); border-radius: 8px; background: #fffefb; text-align: center; font-size: 13px; font-weight: 700; color: var(--ink); appearance: textfield; }
+.party input::-webkit-inner-spin-button { appearance: none; }
+.party input:focus { outline: 2px solid var(--gold); }
 .col-link { display: flex; flex-wrap: wrap; gap: 5px; }
 .col-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 
 @media (max-width: 767px) {
-  .guest-row { grid-template-columns: auto auto minmax(0, 1fr); gap: 10px; padding: 14px 16px; }
+  .guest-row { grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 14px 16px; }
   .guest-row > :first-child { grid-column: 1 / -1; }
   .guest-row .col-contact { display: none; }
   .guest-row .col-actions .btn span { display: none; }
   .rsvp-select { max-width: 118px; }
+  .guest-row .col-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .guest-row .party input { width: 46px; min-height: 36px; font-size: 16px; }
 }
 
 .modal-backdrop { background: rgba(20, 18, 15, 0.55); backdrop-filter: blur(4px); }
@@ -340,7 +347,7 @@ body {
 
 @media (min-width: 1400px) { .app-main { padding-left: 48px; padding-right: 48px; } }
 @media (max-width: 1180px) and (min-width: 768px) { #addGuestForm > div:not(:last-child) { grid-column: span 4; } #addGuestForm > :last-child { grid-column: 1 / -1; justify-content: flex-end; } #addGuestForm > :last-child .btn-primary { flex: 0 1 180px; } }
-@media (max-width: 1100px) and (min-width: 768px) { .guest-row { grid-template-columns: minmax(0, 1.3fr) 112px 128px 210px; } .guest-row .col-contact { display: none; } .guest-row .md\:hidden { display: block; } }
+@media (max-width: 1100px) and (min-width: 768px) { .guest-row { grid-template-columns: minmax(0, 1.3fr) 104px 186px 210px; } .guest-row .col-contact { display: none; } .guest-row .md\:hidden { display: block; } }
 @media (max-width: 1023px) {
   :root { --side: 0px; }
   body { padding-bottom: 72px; }
