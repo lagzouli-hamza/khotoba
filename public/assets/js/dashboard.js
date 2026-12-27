@@ -52,11 +52,24 @@ function saveState() {
 
 const sendLink = (sendId) => `${location.origin}/invite.html?s=${sendId}`;
 function cleanPhone(p) {
-  let d = String(p || "").replace(/[^0-9]/g, "");
+  // Numéro collé après le "+212" déjà écrit: "+212 +212 612-345678" -> on garde le dernier
+  const raw = String(p || "");
+  let d = raw.slice(raw.lastIndexOf("+") + 1).replace(/[^0-9]/g, "");
+  if (!d) d = raw.replace(/[^0-9]/g, "");
   if (d.startsWith("00")) d = d.slice(2);
+  while (d.startsWith("212212")) d = d.slice(3);
+  if (d.startsWith("21200212")) d = d.slice(5);
   if (d.startsWith("2120")) d = "212" + d.slice(4);
   if (d.length === 10 && d.startsWith("0")) d = "212" + d.slice(1);
   return d;
+}
+
+/** Numéro prêt à enregistrer: "" si vide, null si incomplet ou trop long. */
+function savePhone(p) {
+  const d = cleanPhone(p);
+  if (!d || d === "212") return "";
+  const ok = d.startsWith("212") ? d.length === 12 : d.length >= 10 && d.length <= 15;
+  return ok ? "+" + d : null;
 }
 // Dernier envoi d'une invitation (kind) à un invité
 function lastSend(guestId, k = kind) {
@@ -236,7 +249,7 @@ function renderSendModal() {
   $("sendList").innerHTML = list.length
     ? list.map((g) => {
         const x = lastSend(g.id, sendKind);
-        const bad = cleanPhone(g.phone).length < 11;
+        const bad = !savePhone(g.phone);
         return `<label class="pick-row ${bad ? "opacity-50" : ""}">
           <input type="checkbox" data-id="${g.id}" ${picked.has(g.id) ? "checked" : ""} ${bad ? "disabled" : ""} />
           <span class="avatar !w-8 !h-8 !text-xs">${esc(initials(g.name))}</span>
@@ -723,7 +736,7 @@ $("sendSearch").addEventListener("input", (e) => {
 document.querySelectorAll("[data-pick]").forEach((b) =>
   b.addEventListener("click", () => {
     picked.clear();
-    const ok = guests.filter((g) => cleanPhone(g.phone).length >= 11);
+    const ok = guests.filter((g) => savePhone(g.phone));
     if (b.dataset.pick === "all") ok.forEach((g) => picked.add(g.id));
     if (b.dataset.pick === "unsent") ok.filter((g) => !lastSend(g.id, sendKind)?.sent).forEach((g) => picked.add(g.id));
     renderSendModal();
@@ -746,10 +759,14 @@ $("editCoupleBtn").addEventListener("click", () => showSetup(1));
 $("addGuestForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const name = $("guestNameInput").value.trim();
-  const phone = $("guestPhoneInput").value.trim();
+  const phone = savePhone($("guestPhoneInput").value);
   const email = $("guestEmailInput").value.trim();
   if (!name) return;
-  const { data, error } = await sb.from("guests").insert({ event_id: eventId, name, phone: phone === "+212" ? "" : phone, email }).select().single();
+  if (phone === null) {
+    $("guestPhoneInput").focus();
+    return toast("⚠️ Numéro incorrect. Exemple : 0612345678 ou +212612345678");
+  }
+  const { data, error } = await sb.from("guests").insert({ event_id: eventId, name, phone, email }).select().single();
   if (error) return toast("❌ " + error.message);
   if (!guests.some((g) => g.id === data.id)) guests.unshift(data);
   renderGuests();
@@ -765,7 +782,7 @@ $("importBulkBtn").addEventListener("click", async () => {
   const rows = $("bulkTextarea").value.split("\n").map((l) => l.trim()).filter(Boolean)
     .map((line) => {
       const [name, phone = "", email = ""] = line.split(",").map((s) => s.trim());
-      return { event_id: eventId, name, phone, email };
+      return { event_id: eventId, name, phone: savePhone(phone) ?? phone, email };
     })
     .filter((r) => r.name);
   if (!rows.length) return;

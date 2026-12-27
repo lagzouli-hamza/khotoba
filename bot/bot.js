@@ -70,8 +70,13 @@ function withTimeout(promise, ms, label) {
 }
 
 function cleanPhone(p) {
-  let d = String(p || "").replace(/[^0-9]/g, "");
+  // Numéro collé après le "+212" déjà écrit: "+212 +212 612-345678" -> on garde le dernier
+  const raw = String(p || "");
+  let d = raw.slice(raw.lastIndexOf("+") + 1).replace(/[^0-9]/g, "");
+  if (!d) d = raw.replace(/[^0-9]/g, "");
   if (d.startsWith("00")) d = d.slice(2);
+  while (d.startsWith("212212")) d = d.slice(3);
+  if (d.startsWith("21200212")) d = d.slice(5);
   if (d.startsWith("2120")) d = "212" + d.slice(4); // +212 06... -> 2126...
   if (d.length === 10 && d.startsWith("0")) d = "212" + d.slice(1); // 06xxxxxxxx -> 2126xxxxxxxx
   return d;
